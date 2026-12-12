@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsecuNote</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--text:#171a2b;--muted:#69708a;--line:#e4e6f0;--accent:#5146e5;--soft:#eeecff;--ok:#0f7a4f;--oks:#e4f6ee;--err:#b4232f;--errs:#fdeaec;--warn:#8a5a00;--warns:#fff3d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1120;--card:#191c2f;--text:#eef0fa;--muted:#9aa0bd;--line:#2b2f48;--accent:#8279ff;--soft:#26264a;--ok:#5fd6a4;--oks:#14352a;--err:#ff8f98;--errs:#3d1c24;--warn:#ffd27a;--warns:#3b2f10}}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px 14px}
+main{max-width:1000px;margin:0 auto}h1{font-size:clamp(1.5rem,4vw,2.1rem);text-align:center}
+.sub{color:var(--muted);text-align:center;margin:4px 0 16px}
+.status{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;margin-bottom:14px;background:var(--soft);color:var(--accent);font-weight:600;text-align:center}
+.status.ok{background:var(--oks);color:var(--ok)}.status.error{background:var(--errs);color:var(--err)}
+.spinner{width:16px;height:16px;border-radius:50%;border:3px solid currentColor;border-top-color:transparent;animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--line)}
+nav button{flex:1 1 150px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);padding:12px 8px;font:inherit;font-weight:700;cursor:pointer;border-radius:10px 10px 0 0}
+nav button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);background:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 6px 24px rgba(20,20,60,.05)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:1.05rem;margin-bottom:10px}h3{font-size:.95rem;margin-bottom:6px}
+button.b,select,input[type=text],textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--text)}
+button.b{font-weight:600;cursor:pointer}button.b.p{background:var(--accent);border-color:var(--accent);color:#fff}
+button.b:disabled{opacity:.5;cursor:not-allowed}button.b:hover:not(:disabled){filter:brightness(1.08)}
+textarea{width:100%;min-height:90px;resize:vertical}select,input[type=text]{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row>*{flex:1 1 130px}
+.text{line-height:1.65;background:var(--soft);border-radius:12px;padding:14px;white-space:pre-wrap}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--accent);font-weight:700;margin-right:6px}
+.stage{position:relative;border:2px dashed var(--line);border-radius:12px;overflow:hidden;background:var(--bg);min-height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center}
+.grid:has(#regCard[hidden]){grid-template-columns:minmax(0,1fr)}.stage canvas{display:block;max-width:100%;max-height:60vh;width:auto;height:auto;touch-action:none;cursor:crosshair}
+.reg{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.reg .h{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:6px;align-items:center}
+.reg canvas{width:56px;height:56px;border-radius:8px;border:1px solid var(--line);float:left;margin-right:10px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;background:var(--accent)}
+.sm{font-size:.82rem;color:var(--muted)}
+.fb{border-radius:14px;padding:14px;margin-bottom:12px}.fb.ok{background:var(--oks);color:var(--ok)}.fb.warn{background:var(--warns);color:var(--warn)}.fb.tip{background:var(--soft);color:var(--accent)}
+.fb ul{margin:6px 0 0 18px;color:var(--text)}.fb li{margin:3px 0}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.lib .card{margin:0}.lib textarea{min-height:56px;font-size:.88rem;margin-bottom:6px}
+.lib label{font-size:.75rem;font-weight:700;color:var(--muted);display:block}
+.reveal{margin-top:10px}.sy{height:22px;width:auto;vertical-align:middle;border-radius:4px;margin:0 2px;background:var(--bg)}.chip{display:inline-block;padding:0 8px;border-radius:99px;background:var(--soft);color:var(--accent);font-weight:700;font-size:.85em;margin:0 2px}.lib .prev{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:2px 0 10px;line-height:2;min-height:38px;font-size:.95rem}.plain{color:var(--muted);margin:0 0 10px;font-size:.88rem}.cwrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:start}@media(max-width:640px){.cwrap{grid-template-columns:minmax(0,1fr)}}.cwrap img{width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:6px;border:1px solid var(--line)}.bigsym{text-align:center;margin-top:6px}.bigsym img{height:72px;width:72px;border:1px solid var(--line);border-radius:10px}.lib .simg{width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin:4px 0;background:var(--bg)}.lib input[type=file]{font-size:.8rem;margin-top:4px;width:100%}.lib .pick{margin-top:4px;width:100%}.lib .rm{margin-top:6px;font-size:.8rem;padding:6px 10px;color:var(--err)}.f input,.f textarea{margin-bottom:8px}.f label{font-size:.78rem;font-weight:700;color:var(--muted);display:block;margin-bottom:3px}.my img{width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:var(--bg)}.my p{font-size:.88rem;margin:4px 0}.my .b{margin-top:6px;color:var(--err)}
+</style>
+</head>
+<body>
+<main>
+<h1>ConsecuNote</h1>
+<p class="sub">Notunu çek, sembollerini tanıt, metinle karşılaştır ve geri bildirim al.</p>
+<div id="status" class="status" role="status" aria-live="polite"><span id="spin" class="spinner"></span><span id="st">Model yükleniyor, lütfen bekleyin…</span><button id="retry" class="b" type="button" hidden>Tekrar dene</button></div>
+<nav role="tablist">
+<button role="tab" data-t="a" aria-selected="true">Not Analizi &amp; Geri Bildirim</button>
+<button role="tab" data-t="l" aria-selected="false">Sembol Kütüphanesi</button>
+<button role="tab" data-t="c" aria-selected="false">Çeviri Pratiği</button>
+</nav>
+
+<section id="tab-a">
+<div class="card">
+<h2>1) Metin</h2>
+<div id="presetBox">
+<select id="sel" aria-label="Metin seç"></select>
+<div class="row"><button id="next" class="b p" type="button">Sonraki Metin</button><button id="rnd" class="b" type="button">Yeni Metin Getir</button><button id="ownBtn" class="b" type="button">Kendi Metnimi Yaz/Yapıştır</button></div>
+</div>
+<div id="ownBox" hidden>
+<textarea id="ownTxt" placeholder="Kendi metnini buraya yaz veya yapıştır (en az 30 karakter)…"></textarea>
+<div class="row"><button id="ownUse" class="b p" type="button">Bu Metinle Pratik Yap</button><button id="ownBack" class="b" type="button">Hazır Metinlere Dön</button></div>
+</div>
+<p style="margin-top:8px"><span class="tag" id="lvl"></span><strong id="ttl"></strong></p>
+<div id="txtBox" class="text" style="margin-top:8px"></div>
+<div id="hidden" class="text sm" hidden style="text-align:center">📝 Not alma modu: Metin gizlendi. Şimdi hatırladıklarını notuna dök.</div>
+<div class="row"><button id="hideBtn" class="b" type="button">Metni Gizle / Not Alma Modu</button></div>
+</div>
+
+<div class="grid">
+<div class="card">
+<h2>2) Not Fotoğrafı &amp; Bölge Analizi</h2>
+<div class="stage" id="stage"><span id="ph" style="padding:20px">🖼️ Not fotoğrafını yükle; otomatik taranır.</span><canvas id="cv" hidden></canvas></div>
+<p class="sm" style="margin-top:6px">Kutu çizmen gerekmez. İstersen bir sembolü ayrıca seçmek için üzerine sürükle.</p>
+<input id="file" type="file" accept="image/*" hidden>
+<div class="row"><button id="up" class="b p" type="button" disabled>Fotoğraf yükle</button><button id="all" class="b" type="button" disabled hidden>Tüm görseli tara</button><button id="clr" class="b" type="button" disabled hidden>Bölgeleri temizle</button></div>
+<div class="row"><button id="ocr" class="b p" type="button" disabled>📖 Fotoğraftaki Yazıyı Oku</button></div>
+<p id="ocrMsg" class="sm" role="alert" style="color:var(--err);margin-bottom:8px;overflow-wrap:anywhere" hidden></p>
+<p class="sm" style="margin:6px 0">El yazısı yapay zekâ ile otomatik okunur; üyelik veya anahtar gerekmez. Okuma için fotoğraf Google'a gönderilir, kişisel veya gizli bilgi içeren not yükleme.</p>
+<details id="keyBox" style="margin-bottom:8px"><summary class="sm" style="cursor:pointer">Gelişmiş: kendi Gemini API anahtarımı kullan (isteğe bağlı)</summary>
+<p class="sm" style="margin:6px 0">Anahtar girersen okuma doğrudan senin anahtarınla yapılır ve yalnızca bu tarayıcıda saklanır. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent)">Google AI Studio</a>'dan ücretsiz alabilirsin.</p>
+<input id="gkey" type="password" autocomplete="off" placeholder="Gemini API anahtarı (isteğe bağlı)" style="font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)"></details>
+<h3 style="margin-top:8px">Notunda yazdıkların</h3>
+<p class="sm" style="margin-bottom:6px">İsteğe bağlı — istersen kısa not veya açıklama ekleyebilirsin.</p>
+<textarea id="noteTxt" placeholder="ör. “buhar → fabrika, şehirleşme↑”"></textarea>
+<div class="row"><button id="go" class="b p" type="button">Notumu Değerlendir</button></div>
+</div>
+<div class="card" id="regCard" hidden>
+<h2>Bölgeler &amp; Model Sonuçları</h2>
+<div id="regs"><p class="sm">Henüz bölge yok. Model yalnızca 12 temel sembolü tanır; kendi sembolün için bölgeye “Kendi sembolüm / notum” etiketi yazabilirsin.</p></div>
+</div>
+</div>
+
+<div class="card"><h2>3) Geri Bildirim</h2>
+<div id="fb"><p class="sm">Metni oku, notunu hazırla ve “Notumu Değerlendir”e bas.</p></div></div>
+</section>
+
+<section id="tab-l" hidden>
+<div class="card"><h2>12 Temel Sembol</h2><p class="sm">Semboller modelin sınıflarından otomatik listelenir. Örnek cümlelerdeki ve Çeviri Pratiği'ndeki sembol adları, sembolün kendi çizimiyle gösterilir. Anlam, kullanım ve örnek alanlarını kendi notlama düzenine göre düzenleyebilirsin.</p></div>
+<div id="lib" class="lib"></div>
+<div class="card f" style="margin-top:16px"><h2>+ Kendi Sembolümü Ekle</h2>
+<label for="sName">Sembol adı</label><input id="sName" type="text" placeholder="ör. İspanya Kısaltması, Yıldız Sembolü">
+<label for="sPhoto">Fotoğraf (isteğe bağlı)</label><input id="sPhoto" type="file" accept="image/*">
+<label for="sKeys">Anlam / anahtar kavramlar (virgülle ayır)</label><input id="sKeys" type="text" placeholder="ör. ispanya, ülke, anlaşma">
+<label for="sEx">Kullanım örneği</label><textarea id="sEx" placeholder="ör. İSP ↑ ekonomi → İspanya ekonomisi büyüdü"></textarea>
+<div class="row"><button id="sAdd" class="b p" type="button">Ekle</button></div></div>
+<h2 style="margin:16px 0 10px">Kişisel Sembollerim</h2><div id="myLib" class="lib"></div>
+</section>
+
+<section id="tab-c" hidden>
+<div class="card"><h2>Çeviri Pratiği</h2>
+<p class="sm">Sembollü kısa notu tam cümlelere dök ya da cümleyi kendi sembollerinle yaz.</p>
+<div class="row"><select id="cCat" aria-label="Kategori"></select><select id="cTyp" aria-label="Tür"><option value="s">Sembollü Cümle</option><option value="n">Normal Cümle</option><option value="p">Paragraf</option></select></div>
+<div class="row"><button id="cPrev" class="b" type="button">Önceki</button><button id="cNext" class="b p" type="button">Sonraki</button><button id="cMode" class="b" type="button"></button></div>
+<p><span class="tag" id="cNo"></span></p>
+<div class="text" id="cPrompt" style="margin:8px 0"></div>
+<div class="cwrap"><textarea id="cAns" placeholder="Cevabını yaz…"></textarea>
+<div><input id="cImg" type="file" accept="image/*" hidden><button id="cImgBtn" class="b" type="button" style="width:100%">Not Fotoğrafı Ekle</button><img id="cImgPrev" alt="Not fotoğrafı önizlemesi" hidden><button id="cImgRm" class="b" type="button" style="width:100%;margin-top:6px" hidden>Fotoğrafı Kaldır</button><p class="sm" style="margin-top:4px">El yazısı notunun fotoğrafını ekle; yalnızca ekranda önizlenir.</p></div></div>
+<div class="row"><button id="cCheck" class="b p" type="button">Kontrol Et</button><button id="cShow" class="b" type="button">Örnek Sembollü Notu Göster</button><button id="cFull" class="b" type="button">Tam Çeviriyi Göster</button></div>
+<div id="cOut"></div><div id="cNoteOut"></div><div id="cFullOut"></div></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+<script>
+const MODEL_URL="https://teachablemachine.withgoogle.com/models/lKh_coRfZ/";
+const $=id=>document.getElementById(id);
+const tr=s=>(s||"").toLocaleLowerCase("tr");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct=v=>"%"+(v*100).toFixed(1).replace(".",",");
+let model=null;
+
+/* ---------- Metinler ---------- */
+const TEXTS=[
+{t:"Sanayi Devrimi",l:"Orta",x:"18. yüzyılda İngiltere'de buhar makinesinin bulunmasıyla üretim el emeğinden makineye geçti. Fabrikalar kuruldu, köylerden şehirlere göç arttı. Bunun sonucunda şehirleşme hızlandı ve ülke ekonomisi büyüdü; ancak bazı işçiler kötü çalışma koşullarıyla karşılaştı. Üstelik sanayileşme zamanla dünyanın birçok ülkesine yayıldı.",k:[["Buhar makinesi",["buhar"]],["Üretimin makineleşmesi",["makine"]],["Fabrikalar",["fabrika"]],["Köyden şehre göç",["göç"]],["Şehirleşme",["şehirleş"]],["Kötü çalışma koşulları",["işçi","koşul"]],["Ülke ekonomisinin büyümesi",["ekonomi"]],["Bazı işçilerin mağduriyeti",["bazı"]],["Dünyaya yayılma (üstelik)",["dünya","üstelik"]]]},
+{t:"Fotosentez",l:"Kolay",x:"Bitkiler güneş ışığını kullanarak su ve karbondioksitten besin üretir. Bu olaya fotosentez denir. Olay yapraklardaki kloroplastlarda gerçekleşir. Sonuçta glikoz ve oksijen oluşur. Bilim insanları, ışık yoğunluğu arttıkça fotosentez hızının yükseldiğini söyler. Dünyadaki canlıların çoğu bu oksijene ihtiyaç duyar.",k:[["Güneş ışığı",["güneş","ışık"]],["Su ve karbondioksit",["karbon","su"]],["Fotosentez tanımı",["fotosen"]],["Kloroplast",["kloro"]],["Glikoz",["glikoz"]],["Oksijen",["oksijen"]],["Işık arttıkça hız artar",["art","yüksel"]],["Bilim insanları",["insan","kişi"]],["Dünyadaki canlılar",["dünya"]]]},
+{t:"Su Döngüsü",l:"Kolay",x:"Güneş denizleri ısıtır ve su buharlaşır. Buhar yükselip soğuyunca yoğuşarak bulutları oluşturur. Bulutlardan yağmur veya kar olarak yeryüzüne düşen su, akarsularla tekrar denize ulaşır. Bu döngü sayesinde dünyadaki su sürekli yenilenir. Bazı bölgelerde yağış azalır ve kuraklık görülür.",k:[["Buharlaşma",["buharla"]],["Yoğuşma",["yoğuş"]],["Bulut oluşumu",["bulut"]],["Yağış",["yağmur","kar","yağış"]],["Akarsular ve deniz",["akarsu","deniz"]],["Dünyada suyun yenilenmesi",["dünya"]],["Bazı bölgeler",["bazı"]],["Yağışın azalması",["azal","düş"]]]},
+{t:"Osmanlı'nın Kuruluşu",l:"Orta",x:"Osmanlı Devleti 1299 yılında Osman Bey tarafından Söğüt çevresinde kuruldu. Osman Bey'in, Ertuğrul Gazi'nin oğlu olduğu söylenir. Bizans sınırında bulunması gaza faaliyetleri için avantajdı. Orhan Bey döneminde Bursa alındı ve burası ilk başkent oldu. Devlet zamanla genişleyerek küçük bir beylikten büyük bir ülkeye, sonra da dünya devletine dönüştü.",k:[["1299",["1299"]],["Osman Bey",["osman"]],["Söğüt",["söğüt"]],["Bizans sınırı avantajı",["bizans","sınır"]],["Orhan Bey",["orhan"]],["Bursa ilk başkent",["bursa","başkent"]],["Rivayet: Ertuğrul Gazi'nin oğlu",["söyle","ertuğrul"]],["Büyük bir ülkeye dönüşme",["ülke"]],["Dünya devleti",["dünya"]]]},
+{t:"Enflasyon",l:"Zor",x:"Enflasyon, mal ve hizmet fiyatlarının genel düzeyinin sürekli artmasıdır. Talep artışı, maliyet artışı ve para arzındaki genişleme başlıca nedenlerdir. Enflasyon yükselince paranın alım gücü düşer; ancak borçlular reel olarak kazançlı çıkabilir. Merkez Bankası başkanı, faiz artırımının enflasyonu düşüreceğini söyler. Üstelik enflasyon ekonomiyi olumsuz etkiler ve bazı ülkelerde çok yüksek seviyelere çıkabilir.",k:[["Fiyatların sürekli artışı",["fiyat"]],["Talep artışı",["talep"]],["Maliyet artışı",["maliyet"]],["Para arzı",["para arz","arz"]],["Alım gücü düşer",["alım","güc"]],["Borçlular kazançlı",["borç"]],["Merkez Bankası başkanı",["başkan"]],["Ekonomiye olumsuz etkisi (üstelik)",["ekonomi","üstelik"]],["Bazı ülkelerde çok yüksek enflasyon",["bazı","ülke"]]]},
+{t:"Hücre Bölünmesi",l:"Zor",x:"Mitoz, vücut hücrelerinde büyüme ve onarımı sağlayan bölünmedir; bir hücreden genetik olarak aynı iki hücre oluşur. Mayoz ise üreme hücrelerinde görülür ve kromozom sayısını yarıya indirir. Mitozdan farklı olarak mayozda dört hücre oluşur. Bu nedenle mayozda kromozom sayısı azalır. İnsan vücudunda her gün milyonlarca hücre mitozla yenilenir. Bazı hücreler ise olgunlaştıktan sonra çok az bölünür.",k:[["Mitoz",["mitoz"]],["Büyüme ve onarım",["büyüme","onarım"]],["Aynı iki hücre",["iki"]],["Mayoz",["mayoz"]],["Kromozom yarıya iner",["kromozom","yarı"]],["Mayozda dört hücre",["dört","4"]],["Kromozom sayısı azalır",["azal","düş"]],["İnsan vücudunda her gün yenilenme",["insan","kişi","her"]],["Bazı hücreler çok az bölünür",["bazı"]]]},
+{t:"Zaman Yönetimi",l:"Kolay",x:"Etkili çalışmak için önce hedefler belirlenir. Ardından işler önem ve aciliyetine göre sıralanır. Pomodoro tekniğinde 25 dakika çalışılır, 5 dakika mola verilir. Örneğin sınavdan bir hafta önce konular günlere bölünebilir. Her kişinin verimli olduğu saatler farklıdır. Düzenli planlama stresi azaltır ve başarıyı artırır.",k:[["Hedef belirleme",["hedef"]],["Önem-aciliyet sıralaması",["önem","acil","sırala"]],["Pomodoro",["pomodoro"]],["25 dk çalışma / 5 dk mola",["25","mola"]],["Konuları günlere bölme",["gün","böl"]],["Her kişinin verimli saatleri farklıdır",["kişi","her"]],["Stresin azalması",["azal","düş"]],["Başarının artması",["art","yüksel"]]]},
+{t:"Küresel Isınma",l:"Orta",x:"Fosil yakıtların yakılması atmosferdeki sera gazlarını artırır. Bu gazlar ısıyı tutarak dünyanın ortalama sıcaklığını yükseltir. Sonuç olarak buzullar erir, deniz seviyesi yükselir ve aşırı hava olayları sıklaşır. Bazı ülkeler kuraklıkla, bazıları ise seller ile karşılaşır. Dahası bu durum ekonomiye zarar verir ve her insanı ilgilendirir.",k:[["Fosil yakıtlar",["fosil"]],["Sera gazları",["sera"]],["Sıcaklık artışı",["sıcaklık","ısın"]],["Buzulların erimesi",["buzul"]],["Deniz seviyesi yükselir",["deniz"]],["Aşırı hava olayları",["aşırı","hava"]],["Bazı ülkelerde kuraklık ve sel",["bazı","ülke"]],["Ekonomiye zarar (dahası)",["ekonomi","dahası"]],["Her insanı ilgilendirir",["insan","kişi","her"]]]},
+{t:"Hız ve İvme",l:"Orta",x:"Hız, birim zamanda alınan yoldur: v = x / t. İvme ise hızın zamanla değişimidir. Hız sabitse ivme sıfırdır. Bir araç 10 saniyede hızını 0'dan 20 m/s'ye çıkarırsa ivmesi 2 m/s² olur. Hız arttığında ivme pozitif, hız azaldığında negatif olur. Dünyadaki her hareketli cisim için bu kurallar geçerlidir.",k:[["Hız = yol / zaman",["hız","yol"]],["İvme = hız değişimi",["ivme"]],["Sabit hızda ivme sıfır",["sabit","sıfır"]],["Örnek: 0→20 m/s, 10 sn",["20","10"]],["İvme 2 m/s²",["2 m","m/s²"]],["Hız artarsa ivme pozitif",["art","yüksel"]],["Hız azalırsa ivme negatif",["azal","düş"]],["Dünyada her cisim için geçerli",["dünya","her"]]]},
+{t:"Demokrasi",l:"Zor",x:"Demokraside egemenlik halka aittir ve yönetime seçimler yoluyla katılım sağlanır. Güçler ayrılığı ilkesine göre yasama, yürütme ve yargı birbirinden bağımsızdır. Ayrıca çoğunluğun yönetimi azınlık haklarını ortadan kaldırmamalıdır. Her ülkede devlet başkanı veya başbakan seçimle belirlenir. Bazı ülkelerde başkanlık sistemi, bazılarında parlamenter sistem uygulanır. Her birey eşit haklara sahiptir.",k:[["Egemenlik halkındır",["egemenlik","halk"]],["Seçimler",["seçim"]],["Güçler ayrılığı",["güçler","ayrı"]],["Yasama-yürütme-yargı",["yasama","yürütme","yargı"]],["Azınlık hakları",["azınlık"]],["Ek vurgu: çoğunluk azınlığı yok etmemeli (ayrıca)",["ayrıca"]],["Devlet başkanı",["başkan"]],["Ülkelerde farklı yönetim sistemleri",["ülke","bazı"]],["Her birey eşit haklara sahiptir",["birey","kişi","insan"]]]},
+{t:"[EN] The Solar System",l:"Kolay",x:"The Solar System has eight planets that travel around the Sun. Mercury is the closest planet to the Sun, and Neptune is the farthest. Scientists say Earth is the only world known to have life. Jupiter is the largest planet of all. Every planet moves along its own path, and some planets have many moons.",en:true,k:[["Eight planets",["eight","8"]],["Planets travel around the Sun",["sun","orbit","around"]],["Mercury is the closest",["mercury"]],["Neptune is the farthest",["neptune"]],["Earth has life",["earth","life"]],["Jupiter is the largest",["jupiter"]],["Scientists say",["say","says","said","söyle"]],["Earth is the only known living world",["world","dünya"]],["Every planet has its own path",["every","her"]],["Some planets have many moons",["some","bazı","moon"]]]},
+{t:"[EN] Healthy Eating",l:"Kolay",x:"A healthy diet includes fruits, vegetables, and whole grains. Protein helps the body build muscles. Sugary drinks should be limited because they can cause weight gain. Drinking enough water every day is also important. Moreover, each person needs a different amount of energy, and some people must decrease their sugar intake.",en:true,k:[["Fruits and vegetables",["fruit","veget"]],["Whole grains",["grain"]],["Protein builds muscles",["protein","muscle"]],["Limit sugary drinks",["sugar","limit"]],["Weight gain",["weight","gain","art"]],["Water every day",["water","every","her"]],["Moreover: needs differ per person",["person","kişi","moreover","ayrıca"]],["Some people must decrease sugar",["decrease","azal","düş","some","bazı"]]]},
+{t:"[EN] Recycling",l:"Kolay",x:"Recycling means turning used materials into new products. Paper, glass, plastic, and metal can all be recycled. It reduces waste and saves energy. For example, one recycled bottle can be turned into a new one. Every person can recycle at home. In some countries, recycling rates continue to increase, which helps the whole world.",en:true,k:[["Recycling definition",["recycl"]],["Materials",["paper","glass","plastic","metal"]],["Reduces waste",["waste","reduc","azal","düş"]],["Saves energy",["energy"]],["Bottle example",["bottle"]],["Every person can recycle at home",["every","her","person","kişi"]],["Recycling rates increase in some countries",["increase","art","yüksel","some","bazı","ülke"]],["Helps the whole world",["world","dünya"]]]},
+{t:"[EN] History of the Internet",l:"Orta",x:"The Internet began in the 1960s as a small military network called ARPANET. In 1991 the World Wide Web made it easy for ordinary people to browse pages. Today billions of people use it for communication, shopping, and education. The number of users continues to increase every year in almost every country. Some experts say it is the most important invention of the century.",en:true,k:[["1960s",["1960"]],["ARPANET military network",["arpanet","military"]],["1991",["1991"]],["World Wide Web",["web","world","dünya"]],["Billions of people",["billion","people","kişi"]],["Communication, shopping, education",["communic","shopping","educat"]],["Users increase every year",["increase","art","yüksel","every","her"]],["Almost every country",["ülke","country","countries"]],["Some experts say it is the most important invention",["some","bazı","says","say","söyle"]]]},
+{t:"[EN] The Great Depression",l:"Orta",x:"The Great Depression began with the stock market crash of 1929. Banks failed, companies closed, and millions of people lost their jobs. Unemployment increased while production decreased. In response, President Roosevelt introduced the New Deal to create jobs and rebuild the economy. The crisis spread to many countries across the world. Recovery was slow and lasted until the Second World War.",en:true,k:[["1929 stock market crash",["1929","crash","stock"]],["Banks failed",["bank"]],["Millions lost their jobs",["job","unemploy","million"]],["President Roosevelt",["roosevelt","president","başkan"]],["New Deal",["deal"]],["Economy rebuilt",["econom","ekonomi","rebuild"]],["Unemployment increased",["increase","art","yüksel"]],["Production decreased",["decrease","azal","düş"]],["Spread to many countries",["countries","country","ülke"]]]},
+{t:"[EN] Newton's Laws of Motion",l:"Orta",x:"Newton's first law says that an object stays at rest or keeps moving at a constant speed unless a force acts on it. The second law states that force equals mass times acceleration, or F = ma. According to the third law, every action has an equal and opposite reaction. Some forces, such as friction, decrease speed, and a larger force can increase acceleration. These laws explain motion everywhere in the world.",en:true,k:[["First law: inertia",["inertia","rest","first"]],["Constant speed",["constant","speed","velocity"]],["Force",["force"]],["Second law: mass and acceleration",["mass","acceleration","f=ma"]],["Third law: reaction",["third","reaction","opposite"]],["Every action",["every","action","her"]],["Some forces, e.g. friction",["some","bazı","friction"]],["Friction decreases speed",["decrease","azal","düş"]],["Larger force increases acceleration",["increase","art","yüksel"]],["Laws apply in the whole world",["world","dünya"]]]},
+{t:"[EN] Inflation and Interest Rates",l:"Zor",x:"Inflation is a sustained rise in the general price level, which reduces the purchasing power of money. Central banks usually respond by raising interest rates to slow down spending and borrowing. However, higher rates can also slow economic growth and increase unemployment. Therefore, policymakers must balance price stability against growth. The central bank president says that every country faces this challenge, and some economies suffer more than others.",en:true,k:[["Sustained rise in prices",["price","inflation","rise","rising"]],["Purchasing power falls",["purchasing","power","azal","düş"]],["Central banks raise interest rates",["central","interest","raise","art","yüksel"]],["Slower spending and borrowing",["spending","borrowing","slow"]],["Economic growth slows",["growth","econom","ekonomi"]],["Unemployment rises",["unemploy","jobless"]],["Balance of stability and growth",["balance","stability"]],["President of the central bank says",["president","başkan","says","say","söyle"]],["Every country faces this challenge",["every","her","country","ülke"]],["Some economies suffer more",["some","bazı"]]]},
+{t:"[EN] DNA and Genes",l:"Zor",x:"DNA is a long molecule that carries genetic information in all living cells. It has a double-helix shape made of four bases: A, T, G, and C. A gene is a section of DNA that codes for a protein. Mutations are changes in the DNA sequence and can be harmful, neutral, or occasionally beneficial. Every person has a unique DNA sequence. Scientists say that some mutations increase the risk of disease. Moreover, DNA tests are used all over the world.",en:true,k:[["DNA molecule",["dna","molecule"]],["Genetic information in cells",["genetic","information","cell"]],["Double helix",["helix","double"]],["Four bases",["four","bases","4"]],["Gene codes for a protein",["protein","code"]],["Mutations",["mutat"]],["Harmful, neutral or beneficial",["harmful","neutral","benefic"]],["Every person has unique DNA",["every","her","person","kişi"]],["Scientists say some mutations increase risk",["say","says","söyle","increase","art","yüksel"]],["DNA tests worldwide (moreover)",["world","dünya","moreover","ayrıca"]]]},
+{t:"[EN] The European Union",l:"Zor",x:"The European Union is a political and economic partnership of European countries. It grew out of efforts to encourage cooperation and prevent conflict after the Second World War. The single market allows goods, services, people, and money to move freely between members. However, decisions can be slow because many countries must agree. The European Commission has a president who leads its work. Some members want more integration, while others say the Union's power should decrease. Moreover, the EU is among the biggest economies in the world, and the number of members increased over the decades.",en:true,k:[["European Union",["european","eu","avrupa"]],["Political and economic partnership",["political","econom","ekonomi","partnership"]],["Member countries",["country","countries","ülke","member"]],["Cooperation after the war",["cooper","conflict","war"]],["Single market",["market","single"]],["Free movement of goods, services, people, money",["goods","services","freely","money","kişi"]],["Slow decisions",["slow","decision","agree"]],["Commission president",["president","başkan"]],["Others say power should decrease",["decrease","azal","düş","say","söyle"]],["Moreover: biggest economies in the world",["world","dünya","moreover","ayrıca"]],["Number of members increased",["increase","art","yüksel"]]]}
+];
+const STOP=new Set("ve ile bir bu şu için gibi çok daha ama ancak fakat veya ya da de da ki mi mı mu mü olan olarak oldu olur olması sonra önce her ise kadar göre ayrıca ancak çünkü yani bunun bunu onun ona onu sadece tüm en ne nasıl hem hiç".split(" "));
+let cur=null,idx=0,own=false;
+
+function autoKeys(text){
+  const f={};
+  (tr(text).match(/[a-zçğıöşü0-9²]{4,}/g)||[]).forEach(w=>{if(!STOP.has(w)){const s=w.slice(0,5);(f[s]=f[s]||{n:0,w}).n++;}});
+  return Object.entries(f).sort((a,b)=>b[1].n-a[1].n||b[1].w.length-a[1].w.length).slice(0,8).map(([s,o])=>[o.w,[s]]);
+}
+function setText(o,title,lvl){
+  cur=o;$("ttl").textContent=title;$("lvl").textContent=lvl;$("txtBox").textContent=o.x;
+  $("txtBox").hidden=false;$("hidden").hidden=true;$("hideBtn").textContent="Metni Gizle / Not Alma Modu";
+  $("fb").innerHTML='<p class="sm">Metni oku, notunu hazırla ve “Notumu Değerlendir”e bas.</p>';
+}
+function loadPreset(i){idx=(i+TEXTS.length)%TEXTS.length;$("sel").value=idx;const o=TEXTS[idx];setText({x:o.x,k:o.k,en:o.en},o.t,o.l);}
+TEXTS.forEach((o,i)=>$("sel").add(new Option(`${i+1}. ${o.t} (${o.l})`,i)));
+$("sel").onchange=()=>loadPreset(+$("sel").value);
+$("next").onclick=()=>loadPreset(idx+1);
+$("rnd").onclick=()=>{let n;do n=Math.floor(Math.random()*TEXTS.length);while(n===idx);loadPreset(n);};
+$("ownBtn").onclick=()=>{$("presetBox").hidden=true;$("ownBox").hidden=false;own=true;};
+$("ownBack").onclick=()=>{$("presetBox").hidden=false;$("ownBox").hidden=true;own=false;loadPreset(idx);};
+$("ownUse").onclick=()=>{
+  const v=$("ownTxt").value.trim();
+  if(v.length<30){setStatus("Lütfen en az 30 karakterlik bir metin girin.","error");return;}
+  setText({x:v,k:autoKeys(v)},"Kendi metnim","Özel");setStatus("Kendi metnin hazır. Otomatik anahtar kavramlar çıkarıldı.","ok");
+};
+$("hideBtn").onclick=()=>{
+  const h=!$("txtBox").hidden;$("txtBox").hidden=h;$("hidden").hidden=!h;
+  $("hideBtn").textContent=h?"Metni Tekrar Göster":"Metni Gizle / Not Alma Modu";
+};
+
+/* ---------- Model ---------- */
+function setStatus(t,type="loading"){$("st").textContent=t;$("status").className="status"+(type==="loading"?"":" "+type);$("spin").hidden=type!=="loading";$("retry").hidden=!(type==="error"&&!model);}
+async function loadModel(){
+  setStatus("Model yükleniyor, lütfen bekleyin…");
+  try{
+    if(!window.tf||!window.tmImage)throw new Error("LIB");
+    model=await tmImage.load(MODEL_URL+"model.json",MODEL_URL+"metadata.json");
+    buildLib(model.getClassLabels());
+    $("up").disabled=false;updBtns();
+    setStatus(`Model hazır (${model.getClassLabels().length} sınıf). Notunu yazabilir, istersen fotoğraf yükleyebilirsin.`,"ok");
+  }catch(e){console.error(e);model=null;setStatus(e.message==="LIB"?"Gerekli kütüphaneler yüklenemedi. Bağlantınızı kontrol edin.":"Model yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.","error");}
+}
+$("retry").onclick=()=>(!window.tf||!window.tmImage)?location.reload():loadModel();
+
+/* ---------- Bölge seçimi ---------- */
+const cv=$("cv"),cx=cv.getContext("2d");
+let img=null,regions=[],drag=null,rid=0;
+let auto=null,autoJob=null; /* tüm fotoğrafın otomatik tarama sonucu */
+/* Fotoğrafı tek parça tarar; her fotoğraf için bir kez çalışır, hata olursa yeniden denenebilir */
+function scanAll(){
+  if(!autoJob){
+    const im=img;
+    autoJob=classify({x:0,y:0,w:cv.width,h:cv.height})
+      .then(o=>{if(img===im){auto=o;renderRegs();}return o;})
+      .catch(e=>{console.error(e);if(img===im)autoJob=null;return null;});
+  }
+  return autoJob;
+}
+$("up").onclick=()=>model&&$("file").click();
+$("file").onchange=()=>{
+  const f=$("file").files[0];$("file").value="";if(!f)return;
+  if(!f.type.startsWith("image/")){setStatus("Lütfen geçerli bir görsel seçin.","error");return;}
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);img=im;const s=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight));cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);cv.hidden=false;$("ph").hidden=true;regions=[];auto=null;autoJob=null;ocrJob=null;$("ocr").disabled=false;ocrNote("");
+    if(noteFromPhoto){$("noteTxt").value="";noteFromPhoto=false;}
+    redraw();renderRegs();updBtns();
+    $("fb").innerHTML='<p class="sm">Yeni fotoğraf hazır. “Notumu Değerlendir”e bas.</p>';
+    setStatus("Fotoğraf taranıyor…");
+    scanAll().then(o=>{if(img!==im)return;readNote();return;setStatus("El yazın henüz okunmadı: “El yazısı okuma ayarı” bölümüne API anahtarını gir.","error");});};
+  im.onerror=()=>{URL.revokeObjectURL(u);setStatus("Fotoğraf açılamadı. JPG veya PNG deneyin.","error");};
+  im.src=u;
+};
+function updBtns(){const on=!!(model&&img);$("all").disabled=!on;$("clr").disabled=!on;}
+function redraw(){
+  if(!img)return;cx.drawImage(img,0,0,cv.width,cv.height);
+  const all=drag?[...regions,{...drag,tmp:1}]:regions;
+  all.forEach((r,i)=>{cx.lineWidth=Math.max(2,cv.width/300);cx.strokeStyle=r.tmp?"#f59e0b":"#5146e5";cx.fillStyle="rgba(81,70,229,.12)";cx.fillRect(r.x,r.y,r.w,r.h);cx.strokeRect(r.x,r.y,r.w,r.h);
+    if(!r.tmp){cx.fillStyle="#5146e5";const fs=Math.max(12,cv.width/40);cx.font=`bold ${fs}px sans-serif`;cx.fillText(i+1,r.x+4,r.y+fs);}});
+}
+function pt(e){const b=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(cv.width,(e.clientX-b.left)*cv.width/b.width)),y:Math.max(0,Math.min(cv.height,(e.clientY-b.top)*cv.height/b.height))};}
+cv.addEventListener("pointerdown",e=>{if(!model||!img)return;cv.setPointerCapture(e.pointerId);const p=pt(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y,w:0,h:0};});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const p=pt(e);drag.x=Math.min(p.x,drag.sx);drag.y=Math.min(p.y,drag.sy);drag.w=Math.abs(p.x-drag.sx);drag.h=Math.abs(p.y-drag.sy);redraw();});
+cv.addEventListener("pointerup",async()=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(d.w>12&&d.h>12)await addRegion({x:d.x,y:d.y,w:d.w,h:d.h});else redraw();
+});
+async function classify(r){
+  const c=document.createElement("canvas");c.width=c.height=224;const k=c.getContext("2d");
+  k.fillStyle="#fff";k.fillRect(0,0,224,224);const s=224/Math.max(r.w,r.h),w=r.w*s,h=r.h*s;
+  k.drawImage(cv,r.x,r.y,r.w,r.h,(224-w)/2,(224-h)/2,w,h);
+  const p=(await model.predict(c,false)).sort((a,b)=>b.probability-a.probability);
+  return{thumb:c,preds:p};
+}
+async function addRegion(r){
+  setStatus("Bölge analiz ediliyor…");
+  try{const o=await classify(r);regions.push({...r,id:++rid,label:"",...o});redraw();renderRegs();setStatus("Bölge analiz edildi.","ok");}
+  catch(e){console.error(e);setStatus("Tahmin sırasında bir hata oluştu.","error");}
+}
+$("all").onclick=()=>img&&addRegion({x:0,y:0,w:cv.width,h:cv.height});
+$("clr").onclick=()=>{regions=[];redraw();renderRegs();};
+function renderRegs(){
+  const box=$("regs");
+  $("regCard").hidden=!regions.length&&!auto;$("clr").hidden=!regions.length;
+  if(!regions.length&&auto){
+    const p=auto.preds[0],c=p.probability>=0.4?symName(p.className):undefined;
+    box.innerHTML=`<div class="reg" style="overflow:hidden"><div class="h"><span>Tüm fotoğraf: ${c?`${esc(c)} → ${esc(SYM_TR[c].tr)} (${pct(p.probability)})`:"net bir sembol tanınmadı"}</span></div>`+auto.preds.slice(0,3).map(q=>`<div class="sm">${esc(q.className)} — <b>${pct(q.probability)}</b></div><div class="bar"><i style="width:${q.probability*100}%"></i></div>`).join("")+"</div>";
+    box.querySelector(".h").before(auto.thumb);
+    return;
+  }
+  if(!regions.length){box.innerHTML='<p class="sm">Henüz bölge yok. Model yalnızca 12 temel sembolü tanır; kendi sembolün için bölgeye etiket yazabilirsin.</p>';return;}
+  box.replaceChildren();
+  regions.forEach((r,i)=>{
+    const d=document.createElement("div");d.className="reg";
+    const top=r.preds.slice(0,3).map(p=>`<div class="sm">${esc(p.className)} — <b>${pct(p.probability)}</b></div><div class="bar"><i style="width:${p.probability*100}%"></i></div>`).join("");
+    d.innerHTML=`<div class="h"><span>Bölge ${i+1}: ${esc(r.preds[0].className)} (${pct(r.preds[0].probability)})</span><button class="b" type="button" aria-label="Bölgeyi sil">✕</button></div>`;
+    d.prepend(r.thumb);d.querySelector(".h").before(r.thumb);
+    d.insertAdjacentHTML("beforeend",top+'<input type="text" placeholder="Kendi sembolüm / notum (ör. “ÖNEMLİ”, “vs.”, “hz”)" style="margin-top:4px">');
+    const inp=d.querySelector("input");inp.value=r.label;inp.oninput=()=>r.label=inp.value;
+    d.querySelector("button").onclick=()=>{regions=regions.filter(x=>x!==r);redraw();renderRegs();};
+    d.style.overflow="hidden";box.appendChild(d);
+  });
+}
+
+/* ---------- Fotoğraftaki yazıyı okuma (Gemini) ---------- */
+const GKEY="notAsistani.geminiKey",OCR_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-flash-latest"];
+const OCR_PROMPT=`Bu görseldeki el yazısı ardıl çeviri notunu satır satır metne dök. Dil Türkçe veya İngilizce olabilir. Kelimeleri ve kısaltmaları yazıldığı gibi koru; düzeltme, tamamlama, çeviri veya yorum ekleme. Okuyamadığın yere [?] yaz. → ve = gibi işaretleri koru. Notta şu semboller kullanılabilir; gördüğünde sembolün yerine köşeli parantez içindeki karşılığını yaz:
+boş daire = [her]; boş kare = [ülke]; ortasından yatay çizgi geçen daire = [dünya]; Ɛ veya S benzeri tek başına duran kıvrımlı işaret = [ekonomi]; yan yana U ve E (UE) = [AB]; aşağı ok = [azalış]; yukarı ok = [artış]; artı = [ayrıca]; üstünde küçük daire olan dikey çizgi = [kişi]; iki paralel dikey çizgi = [söyle]; uzun kıvrımlı kanca işareti = [başkan]; iki yanında nokta olan eğik çizgi (yanında sayı yoksa % gibi görünen) = [bazı].
+Arka plandaki antet, logo ve sayfa numarası gibi basılı yazıları atla. Görselde not yoksa yalnızca YOK yaz. Yalnızca metni döndür.`;
+let ocrJob=null,noteFromPhoto=false;
+try{$("gkey").value=localStorage.getItem(GKEY)||"";}catch(e){}
+$("gkey").onchange=()=>{if(img&&!noteFromPhoto&&$("gkey").value.trim())readNote();};
+$("gkey").oninput=()=>{try{const v=$("gkey").value.trim();v?localStorage.setItem(GKEY,v):localStorage.removeItem(GKEY);}catch(e){}};
+
+/* Fotoğraf zaten yüklüyse, anahtar girilince hemen oku */
+
+function photoData(){
+  const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",.82).split(",")[1];
+}
+async function askServer(data){
+  const res=await fetch("/.netlify/functions/ocr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:data,prompt:OCR_PROMPT}),signal:AbortSignal.timeout(70000)});
+  const j=await res.json().catch(()=>({}));
+  if(res.ok&&j.text)return j.text;
+  if(res.status===404)throw new Error("Okuma sunucusu bulunamadı (sayfa Netlify üzerinden açılmalı ya da “Gelişmiş” bölümüne kendi API anahtarını gir)");
+  throw new Error(`HTTP ${res.status}: ${(j.error||"").slice(0,200)}`);
+}
+async function askDirect(key,data){
+  let last="bilinmeyen hata";
+  for(const m of OCR_MODELS){
+    try{
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:"image/jpeg",data}},{text:OCR_PROMPT}]}]}),signal:AbortSignal.timeout(60000)});
+      const j=await res.json().catch(()=>({}));
+      if(res.ok){
+        const t=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
+        if(t)return t;
+        last="boş yanıt";continue;
+      }
+      last=`HTTP ${res.status}: ${(j.error?.message||"").slice(0,200)}`;
+      if(res.status===401||/api key/i.test(last))break;
+    }catch(e){
+      console.error(e);
+      last=e.name==="TimeoutError"?"yanıt 60 saniyede gelmedi":"Google'a bağlanılamadı (internet veya reklam engelleyici)";
+    }
+  }
+  throw new Error(last);
+}
+async function askGemini(key,data){return key?askDirect(key,data):askServer(data);}
+function ocrNote(t){$("ocrMsg").textContent=t;$("ocrMsg").hidden=!t;}
+/* Her fotoğraf bir kez okunur; sonuç düzeltilebilmesi için not kutusuna yazılır */
+function readNote(){
+  const key=$("gkey").value.trim();
+  if(!img)return Promise.resolve(false);
+  if(!ocrJob){
+    const im=img;$("ocr").disabled=true;ocrNote("");setStatus("Fotoğraftaki yazı okunuyor… (bir dakika sürebilir)");
+    ocrJob=askGemini(key,photoData()).then(t=>{
+      if(img!==im)return false;
+      $("ocr").disabled=false;
+      if(t==="YOK"){setStatus("Fotoğrafta okunabilir yazı bulunamadı.","error");ocrNote("Fotoğrafta okunabilir yazı bulunamadı. Daha yakından ve iyi ışıkta çekip tekrar dene.");ocrJob=null;return false;}
+      const old=$("noteTxt").value.trim();$("noteTxt").value=old?old+"\n"+t:t;noteFromPhoto=true;
+      setStatus("Yazı okundu. Kutuda kontrol et, yanlış yerleri düzelt.","ok");return true;
+    }).catch(e=>{
+      console.error(e);if(img!==im)return false;
+      $("ocr").disabled=false;ocrJob=null;
+      const m="Yazı okunamadı. "+(/api key|HTTP 401/i.test(e.message)?"API anahtarını kontrol et. ":/HTTP 429/.test(e.message)?"Kullanım sınırı doldu, biraz sonra tekrar dene. ":"")+"Ayrıntı: "+e.message;
+      setStatus("Yazı okunamadı. Nedeni “Yazıyı Oku” düğmesinin altında.","error");ocrNote(m);
+      return false;
+    });
+  }
+  return ocrJob;
+}
+$("ocr").onclick=readNote;
+
+/* ---------- Değerlendirme ---------- */
+const CUES=[
+[/\b(1[0-9]{3}|20[0-9]{2})\b|yüzyıl/,"Tarih/sayı bilgileri için bir kutu veya saat/takvim benzeri bir sembol işine yarar."],
+[/çünkü|sonucunda|sonuç olarak|bunun sonucu|neden|yol açar|bu yüzden/,"Neden–sonuç ilişkileri için ok (→) tarzı bir sembol kullan."],
+[/ancak|fakat|oysa|farklı olarak|buna karşın|karşıt/,"Karşıtlık/fark için “≠” veya “↔” gibi bir sembol seç."],
+[/örneğin|mesela|örnek/,"Örnekleri ayırmak için “ör.” veya yıldız (★) gibi bir işaret kullan."],
+[/denir|tanım|adlandır|dır\b/,"Tanımlar için çerçeve ya da “=” sembolü faydalı olur."],
+[/önce|ardından|sonra|aşama|adım|ilk/,"Sıralı adımlar için numaralandırma veya ok zinciri kullan."],
+[/artı|azal|yüksel|düş|büyü|hızlan/,"Artış/azalış için yukarı (↑) ve aşağı (↓) oklar zaman kazandırır."],
+[/dikkat|önemli|mutlaka|başlıca/,"Kritik noktalar için ünlem (!) veya altını çizme kullan."],
+[/\bbecause\b|\btherefore\b|\bas a result\b|\bleads? to\b|\bcauses?\b/,"Neden–sonuç ilişkileri için ok (→) tarzı bir sembol kullan."],
+[/\bhowever\b|\balthough\b|\bwhereas\b|\bin contrast\b/,"Karşıtlık/fark için “≠” veya “↔” gibi bir sembol seç."],
+[/\bfor example\b|\bfor instance\b|\bsuch as\b/,"Örnekleri ayırmak için “ör.” veya yıldız (★) gibi bir işaret kullan."],
+[/\bmeans\b|\bis called\b|\brefers to\b/,"Tanımlar için çerçeve ya da “=” sembolü faydalı olur."],
+[/\bincrease|\bdecrease|\brises?\b|\breduces?\b|\bgrowth\b/,"Artış/azalış için yukarı (↑) ve aşağı (↓) oklar zaman kazandırır."]
+];
+/* 12 temel sembol: tr = değerlendirme metnine eklenen Türkçe karşılık, re = kelime kökü ve eş anlamlıları */
+const SYM_TR={
+"economy":{tr:"ekonomi",re:/^ekonom?/},
+"decrease":{tr:"azal düş",re:/^(azal|düş(?!ün|ük))/},
+"European Union":{tr:"avrupa birliği",re:/^(avrup|ab$)/},
+"every":{tr:"her",re:/^(her$|herkes)/},
+"country":{tr:"ülke",re:/^ülk(?!ü)/},
+"increase":{tr:"art yüksel",re:/^(art($|ar|an|ıy|ır|ış|tı|ma|mış)|yüks[ae]l)/},
+"president":{tr:"başkan",re:/^başkan/},
+"say":{tr:"söyle",re:/^(söyl|açıkla|belirt)/},
+"some":{tr:"bazı",re:/^baz(ı|$)/},
+"moreover":{tr:"ayrıca",re:/^(ayrıca|üstelik|dahası)/},
+"world":{tr:"dünya",re:/^(düny|küres)/},
+"person":{tr:"kişi birey",re:/^(kiş(?!isel)|birey|insan)/}
+};
+/* Sembol dışı kavramlarda ses değişimine uğrayan kökler (ışık/ışığı, borç/borcu, güç/gücü) */
+const ROOTS=[/^ışı[kğ]/,/^bor[çc]/,/^gü[çc](?!l[üu])/];
+const SHORT_SUFFIX="(l[ae]r)?(n?[ıiuü]n?|y?[ıiuüae]|[dt][ae]n?|s[ıiuü]|l[ıiuü])?$";
+const words=s=>tr(s).match(/[\p{L}\p{N}²]+/gu)||[];
+/* Tek bir anahtar kelime metinde geçiyor mu? */
+function keyMatch(key,tokens,text){
+  const k=tr(key);
+  if(/[^\p{L}\p{N}]/u.test(k))return text.includes(k);
+  if(/^\d+$/.test(k))return tokens.some(w=>w.startsWith(k)&&!/^\d/.test(w.slice(k.length)));
+  const group=Object.values(SYM_TR).map(o=>o.re).concat(ROOTS).find(re=>re.test(k));
+  if(group)return tokens.some(w=>group.test(w));
+  if(k.length<=3){
+    const re=new RegExp("^"+k+(k==="böl"?"(?!ge)":SHORT_SUFFIX));
+    return tokens.some(w=>re.test(w));
+  }
+  const root=k.slice(0,5);
+  /* kelime kökü veya en az 4 harfli kısaltma (enfl → enflasyon) */
+  return tokens.some(w=>w.startsWith(root)||(w.length>=4&&k.startsWith(w)));
+}
+/* Model sınıfı veya kullanıcının yazdığı etiket 12 sembolden biriyse sınıf adını döndürür */
+const symName=s=>Object.keys(SYM_TR).find(k=>k.toLowerCase()===String(s).trim().replace(/İ/g,"i").toLowerCase());
+$("go").onclick=async()=>{
+  if(!cur){return;}
+  let readFail=false;
+  if(img&&!noteFromPhoto){$("go").disabled=true;readFail=!(await readNote());$("go").disabled=false;}
+  const labels=regions.map(r=>r.label.trim()).filter(Boolean);
+  const typed=$("noteTxt").value+" "+labels.join(" ");
+  if(!typed.trim()&&!regions.length&&!img){setStatus("Önce notunu yaz veya bir not fotoğrafı yükle.","error");return;}
+
+  /* Hiç bölge çizilmediyse otomatik tarama sonucu kullanılır (tarama sürüyorsa beklenir) */
+  let whole=null;
+  if(!regions.length&&img&&model&&!noteFromPhoto){
+    $("go").disabled=true;setStatus("Fotoğraf değerlendiriliyor…");
+    const o=await scanAll();
+    $("go").disabled=false;
+    if(o){whole=o.preds[0];setStatus("Değerlendirme hazır.","ok");}
+    else setStatus(typed.trim()?"Fotoğraf taranamadı; yalnızca yazdığın not değerlendirildi.":"Fotoğraf taranamadı. Lütfen tekrar dene.","error");
+    if(!o&&!typed.trim())return;
+  }
+  /* Güveni >= 0.40 olan semboller; etiket bir sembol adıysa kullanıcının düzeltmesi önceliklidir */
+  const syms={},weak=[];
+  regions.forEach((r,i)=>{
+    const p=r.preds[0],label=r.label.trim();
+    const c=symName(label)||(p.probability>=0.4?symName(p.className):undefined);
+    if(c)syms[c]=(syms[c]||0)+1;
+    if(p.probability<0.4&&!label)weak.push(i+1);
+  });
+  const found=Object.keys(syms);
+  const guess=whole&&whole.probability>=0.4?symName(whole.className):undefined;
+
+  /* Not metni + etiketler + kişisel sembol açılımları */
+  const ex=expand(typed),note=ex.text;
+  const hit=[],miss=[];
+  const noteWords=words(note);
+  const km=(a,b,c)=>keyMatch(a,b,c)||(cur.en&&keyMatch(a.replace(/[ıI]/g,"i"),b.map(w=>w.replace(/ı/g,"i")),c.replace(/ı/g,"i")));
+  cur.k.forEach(k=>{
+    /* Kök listesi + tek kelimelik kavram adı */
+    const keys=[...k[1],...(k[0].includes(" ")?[]:[k[0]])];
+    const bySym=c=>{const t=SYM_TR[c].tr;return keys.some(s=>km(s,words(t),t));};
+    if(keys.some(s=>km(s,noteWords,note))){hit.push({name:k[0],info:""});return;}
+    const via=found.filter(bySym);
+    if(via.length)hit.push({name:k[0],info:`sembolden: ${via.map(c=>SYM_TR[c].tr).join(", ")}`});
+    else if(guess&&bySym(guess))hit.push({name:k[0],info:"yalnızca görsel tahmininden",img:true});
+    else miss.push(k[0]);
+  });
+
+  const freeLabels=[...new Set(labels)].filter(l=>!symName(l)&&!ex.used.some(m=>tr(m.name).trim()===tr(l)));
+  const extraCount=found.length+(guess&&!found.includes(guess)?1:0)+freeLabels.length+ex.used.length;
+  const total=cur.k.length,fromImg=hit.filter(h=>h.img).length;
+
+  const L=a=>"<ul>"+a.map(x=>`<li>${x}</li>`).join("")+"</ul>";
+  const okItems=hit.map(h=>`<b>${esc(h.name)}</b>${h.info?` (${esc(h.info)})`:""}`);
+  /* Tespit edilenler: semboller, etiketler ve yazılan not */
+  const det=found.map(c=>`<b>${esc(c)}</b> → ${esc(SYM_TR[c].tr)} (${syms[c]} bölge)`);
+  if(guess)det.push(`<b>${esc(guess)}</b> → ${esc(SYM_TR[guess].tr)} (tüm fotoğraf, ${pct(whole.probability)})`);
+  ex.used.forEach(m=>det.push(`Kişisel sembolün: <b>${esc(m.name)}</b> → ${esc(m.keys)}`));
+  freeLabels.forEach(c=>det.push(`Kendi etiketin: <b>${esc(c)}</b>`));
+  const typedNote=$("noteTxt").value.trim();
+  const seen=`<div class="fb tip"><h3>🔎 Tespit Edilenler</h3>${det.length?L(det):'<p style="color:var(--text)">Net bir sembol tanınmadı.</p>'}${typedNote?`<p style="color:var(--text);margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><b>Yazdığın not:</b> ${esc(typedNote)}</p>`:""}<p class="sm" style="margin-top:8px">${noteFromPhoto?"Yazı yapay zekâ ile okundu; yanlış okunan yer varsa kutuda düzeltip tekrar değerlendir. Sembol modeli yalnızca 12 temel sembolü tanır.":"Sembol modeli yalnızca 12 temel sembolü tanır. El yazını okutmak için “Fotoğraftaki Yazıyı Oku” düğmesini kullan."}</p></div>`;
+
+  let sum=`<div class="fb tip"><h3 style="font-size:1.15rem">📊 ${total} kavramdan ${hit.length} tanesi yakalandı · ${miss.length} eksik</h3><div class="bar"><i style="width:${total?hit.length/total*100:0}%"></i></div>`;
+  if(fromImg)sum+=`<p class="sm">${fromImg} kavram yalnızca görsel tahminine dayanıyor; fotoğrafında gerçekten var mı kontrol et.</p>`;
+  if(readFail)sum+='<p class="sm">⚠️ Fotoğraftaki yazı okunamadı; sonuç yalnızca kutudaki metne ve sembollere göre.</p>';
+  sum+="</div>";
+  const ok=`<div class="fb ok"><h3>✅ Tam Doğru Olanlar (${hit.length}/${total} kavram · ${extraCount} sembol/etiket)</h3>${okItems.length?L(okItems):'<p>Henüz eşleşen bir kavram bulunamadı.</p>'}</div>`;
+  const weakMsg=weak.length?`<p class="sm" style="margin-top:6px">Bölge ${weak.join(", ")} net tanınamadı; istersen altına anlamını yazabilirsin.</p>`:"";
+  const warn=`<div class="fb warn"><h3>⚠️ Atlanan / Eksik Bilgiler (${miss.length})</h3>${miss.length?L(miss.map(m=>`<b>${esc(m)}</b>`)):"<p>Harika! Tüm anahtar kavramlar notunda var.</p>"}${miss.length&&img&&!typedNote?'<p class="sm" style="margin-top:6px">El yazısı okunamadığı için bunlardan bazıları fotoğrafında yazıyor olabilir.</p>':""}${weakMsg}</div>`;
+  const t=tr(cur.x),tips=CUES.filter(c=>c[0].test(t)).map(c=>c[1]).slice(0,2);
+  if(miss.length)tips.unshift("Her eksik kavram için notuna tek bir kelime ya da kısaltma eklemen yeterli.");
+  const tip=tips.length?`<div class="fb tip"><h3>💡 Kısa Not Önerileri</h3>${L(tips)}</div>`:"";
+  /* Önerilen not: metnin sembollü kısa hali; eksik kavramlar vurgulanır (mevcut bölümlere dokunmaz) */
+  let sug="";
+  try{
+    const missK=cur.k.filter(k=>miss.includes(k[0]));
+    const keysOf=k=>[...k[1],...(k[0].includes(" ")?[]:[k[0]])];
+    const sens=String(cur.x).split(/(?<=\D[.!?])\s+/).filter(Boolean);
+    const piece=(w,ks)=>{
+      const w0=w.replace(/[.,]+$/,""),l=tr(w0.replace(/['’].*$/,""));
+      if(l==="§eu"){const t="european union avrupa birliği";return{t:"[European Union]",hl:ks.some(k=>keysOf(k).some(s=>km(s,words(t),t)))};}
+      const hl=ks.some(k=>keysOf(k).some(s=>km(s,[tr(w0)],tr(w0))));
+      const m=NS.find(x=>x[1].test(l));
+      if(m)return{t:"["+m[0]+"]",hl};
+      if(/^(however|but|although|nevertheless|ancak|fakat|ama|rağmen)$/.test(l))return{t:"≠",hl};
+      if(NSTOP.has(l)&&!hl)return{t:"",hl:false};
+      return{t:w0.length>6?w0.slice(0,4)+".":w0,hl};
+    };
+    const toks=(sen,ks)=>(sen.replace(/european union|avrupa birliği/gi,"§eu").replace(/[.!?]+$/,"").match(/[\p{L}\p{N}%§'’.,-]+/gu)||[]).map(w=>piece(w,ks)).filter(p=>p.t);
+    const HL='background:var(--soft);border-bottom:2px solid var(--accent);border-radius:4px;padding:0 3px';
+    const draw=a=>a.map(p=>p.hl?`<span style="${HL}">${htmlRich(p.t)}</span>`:htmlRich(p.t)).join(" ");
+    const full=sens.map(sen=>draw(toks(sen,missK))).filter(Boolean).join(' <b>/</b> ');
+    const items=missK.map(k=>{
+      const seenT=new Set(),got=[];
+      sens.forEach(sen=>toks(sen,[k]).forEach(p=>{if(p.hl&&!seenT.has(p.t)){seenT.add(p.t);got.push({t:p.t,hl:false});}}));
+      if(got.length)return `<b>${esc(k[0])}</b> → ${draw(got)}`;
+      const sen=sens.find(x=>keysOf(k).some(q=>km(q,words(x),tr(x))));
+      return `<b>${esc(k[0])}</b> → ${sen?draw(toks(sen,[k])):"ilgili cümleden bir kelime ya da kısaltma ekle"}`;
+    });
+    sug=`<div class="fb tip"><h3>✍️ Önerilen Not</h3>${items.length?`<p class="sm">Eksik kavramlar için notuna şunları ekleyebilirsin:</p>${L(items)}`:'<p class="sm">Tüm kavramlar notunda var. Aynı metni sembollerle şöyle de yazabilirdin:</p>'}<p style="color:var(--text);line-height:2.2;margin-top:8px">${full}</p><p class="sm">Sembol resimleri “Sembollerim” sekmesindekilerle aynıdır; uzun kelimeler 4 harfe kısaltılıp nokta ile biter, “/” cümle sınırını, “≠” karşıtlığı gösterir. Vurgulu kısımlar notunda eksik olan yerlerdir.</p></div>`;
+  }catch(e){console.warn("önerilen not üretilemedi",e);}
+  $("fb").innerHTML=sum+seen+ok+warn+tip+sug;
+  $("fb").scrollIntoView({behavior:"smooth",block:"nearest"});
+};
+
+/* ---------- Sembol Kütüphanesi ---------- */
+const DICT=[
+[/ok|arrow|yön|sonuç/,"Neden–sonuç, yönlendirme, süreç akışı.","Tarih, fen, süreç anlatımları.","A → B: A, B'ye yol açar."],
+[/ünlem|önemli|!|dikkat/,"Kritik, mutlaka hatırlanacak bilgi.","Sınavda çıkması muhtemel noktalar.","! Formül v = x/t"],
+[/soru|\?|merak/,"Anlaşılmayan veya araştırılacak nokta.","Öğretmene sorulacaklar.","? Mitoz-mayoz farkı"],
+[/yıldız|star|★/,"Öne çıkan veya özel örnek.","Örnek ve vurgular.","★ Örnek: Pomodoro"],
+[/tik|doğru|check|onay/,"Öğrenildi/tamamlandı.","Konu takibi, yapılacaklar.","✓ Fotosentez bitti"],
+[/çarpı|yanlış|hata|x$/,"Yanlış, hatalı veya gereksiz bilgi.","Sık yapılan hatalar.","✗ Mitoz = 4 hücre"],
+[/eşit|=/,"Tanım veya eşdeğerlik.","Matematik, fen, kavram tanımı.","Hız = yol / zaman"],
+[/artı|\+|arti/,"Ek bilgi, avantaj.","Karşılaştırmalarda olumlu yön.","+ Bizans sınırı"],
+[/eksi|-/,"Dezavantaj veya eksilme.","Artı/eksi tabloları.","− Kötü çalışma koşulları"],
+[/yukarı|artış|up/,"Artış/yükselme.","Ekonomi, nüfus, sıcaklık.","Şehirleşme ↑"],
+[/aşağı|azal|down/,"Azalma/düşüş.","Ekonomi, fen, istatistik.","Alım gücü ↓"],
+[/kutu|çerçeve|tanım/,"Tanım ve kuralları çerçeveleme.","Kavram ve formüller.","[Enflasyon: fiyatlar ↑]"],
+[/yıldırım|şimşek/,"Çarpıcı/tetikleyici olay.","Tarihsel kırılma noktaları.","⚡ 1789 İhtilal"]
+];
+const CLSKEY="notAsistani.clsImgs";let clsImgs={};
+try{clsImgs=JSON.parse(localStorage.getItem(CLSKEY)||"{}");}catch(e){clsImgs={};}
+function saveCls(){try{localStorage.setItem(CLSKEY,JSON.stringify(clsImgs));}catch(e){setStatus("Görsel tarayıcı belleğine kaydedilemedi; bu oturumda geçerli.","error");}}
+function shrink(f,cb){const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.7));};im.onerror=()=>URL.revokeObjectURL(u);im.src=u;}
+const libShow={};
+const SVGS={
+"every":'<circle cx="12" cy="12" r="7"/>',
+"country":'<rect x="5" y="5" width="14" height="14"/>',
+"economy":'<path d="M16 5C9 4 8 10 14 12C8 14 9 20 16 19"/>',
+"European Union":'<path d="M3 6V14Q3 19 7 19Q11 19 11 14V6M21 6H14V19H21M14 12.5H20"/>',
+"decrease":'<path d="M12 4V19M6 13L12 19L18 13"/>',
+"moreover":'<path d="M12 5V19M5 12H19"/>',
+"person":'<circle cx="12" cy="6" r="3"/><path d="M12 9V21"/>',
+"say":'<path d="M9 4V20M15 4V20"/>',
+"president":'<path d="M9 3.2C7.3 8 7.4 12 9.5 13.2C11 14 12.5 12.5 13.2 10C13.8 8.5 15.5 8 16.3 10C16.8 12 15.5 17 14.5 20.7"/>',
+"some":'<circle cx="5.5" cy="12" r="1.6" fill="#000"/><circle cx="18.5" cy="12" r="1.6" fill="#000"/><path d="M10 20L14 4"/>',
+"world":'<circle cx="12" cy="12" r="7"/><path d="M2 12H22"/>',
+"increase":'<path d="M12 20V5M6 11L12 5L18 11"/>'};
+window.SYMBOL_IMGS=window.SYMBOL_IMGS||{};
+Object.keys(SVGS).forEach(k=>{window.SYMBOL_IMGS[k]="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#fff"/><g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SVGS[k]+'</g></svg>');});
+async function loadMetaImgs(labels){
+  try{
+    const m=await(await fetch(MODEL_URL+"metadata.json")).json(),isImg=v=>typeof v==="string"&&v.startsWith("data:image");
+    const walk=o=>{
+      if(!o||typeof o!=="object")return;
+      if(Array.isArray(o)&&o.length===labels.length&&o.every(x=>isImg(x)||(Array.isArray(x)&&isImg(x[0]))))o.forEach((x,i)=>window.SYMBOL_IMGS[labels[i]]=isImg(x)?x:x[0]);
+      else labels.forEach(l=>{const v=o[l];if(isImg(v))window.SYMBOL_IMGS[l]=v;else if(Array.isArray(v)&&isImg(v[0]))window.SYMBOL_IMGS[l]=v[0];});
+      Object.values(o).forEach(walk);
+    };
+    walk(m);refreshSyms();
+  }catch(e){console.warn("metadata görselleri okunamadı",e);}
+}
+const CNAMES=["European Union","every","country","decrease","economy","increase","moreover","person","president","say","some","world"];
+function htmlRich(t,bare){
+  t=String(t);const re=new RegExp("\\[([^\\]]+)\\]"+(bare?"|\\b("+CNAMES.join("|")+")\\b":""),"gi");
+  const low=n=>CNAMES.find(c=>c.toLowerCase()===n.toLowerCase())||n;
+  let o="",i=0,m;
+  while((m=re.exec(t))){
+    o+=esc(t.slice(i,m.index));i=m.index+m[0].length;
+    const br=m[1]!==undefined,n=low(br?m[1]:m[2]),d=window.SYMBOL_IMGS[n]||clsImgs[n];
+    o+=d?`<img class="sy" src="${d}" alt="${esc(n)}" title="${esc(n)}">`:`<span class="chip">${esc(br?n:m[0])}</span>`;
+  }
+  return o+esc(t.slice(i));
+}
+function refreshSyms(){document.querySelectorAll(".prev").forEach(e=>e.innerHTML=htmlRich(e.dataset.v||"",true));try{const o=curQ();if(o)$("cPrompt").innerHTML=htmlRich(rev?o.a:o.s,!rev&&typ==="s");}catch(e){}}
+const CLS={
+"every":["her, her bir (tümü kapsayan ifade).","Genel kurallar, yasalar, istatistik ve söylev cümleleri.","every ülke imza attı","Her ülke imza attı."],
+"country":["ülke, devlet.","Siyaset, diplomasi, ekonomi ve coğrafya konuşmaları.","country ekonomisi büyüdü","Ülke ekonomisi büyüdü."],
+"decrease":["azalmak, düşmek; azalma, düşüş.","Ekonomi, istatistik, çevre ve sağlık verileri.","decrease işsizlik %5","İşsizlik yüzde 5 azaldı."],
+"economy":["ekonomi.","Maliyet, ticaret, büyüme, kriz ve bütçe konuları.","economy büyüme %3","Ekonomi yüzde 3 büyüdü."],
+"European Union":["Avrupa Birliği (AB).","Dış politika, ticaret, göç, üyelik ve anlaşmalar.","European Union üyeliği görüşmeleri","Avrupa Birliği üyelik görüşmeleri."],
+"increase":["artmak, yükselmek; artış.","Fiyatlar, nüfus, üretim, vergi ve istatistikler.","increase üretim %20","Üretim yüzde 20 arttı."],
+"moreover":["ayrıca, dahası, üstelik.","Argüman ekleme ve konuşmada bilgiyi sürdürme.","moreover vergiler arttı","Ayrıca vergiler arttı."],
+"person":["kişi, birey, insan.","Nüfus, haklar, toplum ve temsil içeren cümleler.","3 person toplantıya katıldı","Üç kişi toplantıya katıldı."],
+"president":["başkan, cumhurbaşkanı.","Devlet yönetimi, resmi açıklamalar, zirveler ve seçimler.","president zirvede konuştu","Başkan zirvede konuştu."],
+"say":["söylemek, demek, açıklamak.","Alıntılama, demeç ve haber aktarımı.","president say reform şart","Başkan reformun şart olduğunu söyledi."],
+"some":["bazı, birkaç, kimi.","Kısmi/genelleme dışı ifadeler ve istisnalar.","some country katılmadı","Bazı ülkeler katılmadı."],
+"world":["dünya, dünya çapında.","Küresel konular, iklim, ticaret ve uluslararası ilişkiler.","world economy yavaşladı","Dünya ekonomisi yavaşladı."]};
+function buildLib(labels){
+  const box=$("lib");box.replaceChildren();
+  labels.forEach(l=>{
+    const m=DICT.find(d=>d[0].test(tr(l)));
+    const v=CLS[l]||(m?m.slice(1):["Bu sembolün anlamını kendin yaz.","Hangi derslerde/konularda kullanacağını yaz.","Kısa bir örnek not yaz."]);
+    const c=document.createElement("div");c.className="card";
+    c.innerHTML=`<h3>${htmlRich("["+l+"]")} ${esc(l)}</h3><label>Anlamı</label><textarea></textarea><label>Kullanım alanı</label><textarea></textarea><label>Örnek</label><div class="prev"></div><p class="plain"></p><div class="bigsym">${window.SYMBOL_IMGS[l]?`<img src="${window.SYMBOL_IMGS[l]}" alt="${esc(l)} sembolü" title="${esc(l)}">`:""}</div>`;
+    c.querySelectorAll("textarea").forEach((t,i)=>t.value=v[i]);
+    const pv=c.querySelector(".prev"),pl=c.querySelector(".plain");
+    pl.textContent=v[3]?"= "+v[3]:"";pl.hidden=!v[3];
+    pv.dataset.v=v[2];pv.innerHTML=htmlRich(v[2],true);
+    box.appendChild(c);
+  });
+}
+
+/* ---------- Kişisel Semboller ---------- */
+const LS="notAsistani.mySyms";let mySyms=[],symPhoto="";
+try{mySyms=JSON.parse(localStorage.getItem(LS)||"[]");}catch(e){mySyms=[];}
+function saveSyms(){try{localStorage.setItem(LS,JSON.stringify(mySyms));return true;}catch(e){setStatus("Tarayıcı belleğine kaydedilemedi; semboller bu oturumda geçerli.","error");return false;}}
+function expand(s){const t=tr(s),used=[],add=[];mySyms.forEach(m=>{const n=tr(m.name).trim();if(n&&t.includes(n)){used.push(m);add.push(tr(m.keys));}});return{text:t+" "+add.join(" "),used};}
+$("sPhoto").onchange=()=>{
+  const f=$("sPhoto").files[0];symPhoto="";if(!f||!f.type.startsWith("image/"))return;
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);symPhoto=c.toDataURL("image/jpeg",.7);};
+  im.src=u;
+};
+$("sAdd").onclick=()=>{
+  const name=$("sName").value.trim(),keys=$("sKeys").value.trim();
+  if(!name||!keys){setStatus("Sembol adı ve anlam/anahtar kavramlar zorunludur.","error");return;}
+  mySyms.push({id:Date.now(),name,keys,ex:$("sEx").value.trim(),img:symPhoto});
+  ["sName","sKeys","sEx","sPhoto"].forEach(i=>$(i).value="");symPhoto="";
+  if(saveSyms())setStatus("Sembol eklendi ve kaydedildi.","ok");renderMy();
+};
+function renderMy(){
+  const box=$("myLib");box.replaceChildren();
+  if(!mySyms.length){box.innerHTML='<p class="sm">Henüz kişisel sembol yok.</p>';return;}
+  mySyms.forEach(m=>{
+    const c=document.createElement("div");c.className="card my";
+    c.innerHTML=(m.img?`<img alt="">`:"")+`<h3>${esc(m.name)}</h3><p><b>Anlam:</b> ${esc(m.keys)}</p>${m.ex?`<p><b>Örnek:</b> ${esc(m.ex)}</p>`:""}<button class="b" type="button">Sil</button>`;
+    if(m.img)c.querySelector("img").src=m.img;
+    c.querySelector("button").onclick=()=>{mySyms=mySyms.filter(x=>x.id!==m.id);saveSyms();renderMy();};
+    box.appendChild(c);
+  });
+}
+
+/* ---------- Çeviri Pratiği ---------- */
+const TR=[{"s": "(EN→TR) [president] [say]: [economy] [increase] 3% | [moreover] unemployment ↓", "a": "Başkan ekonominin yüzde 3 büyüdüğünü söyledi; ayrıca işsizlik düştü.", "k": ["başkan", "ekonomi", "yüzde 3", "işsizlik"]},
+{"s": "(EN→TR) [some] [country] EU ✗ | [every] [person] rights =", "a": "Bazı ülkeler Avrupa Birliği'ne katılmadı; ancak her bireyin hakları eşittir.", "k": ["bazı", "avrupa", "her", "hak"]},
+{"s": "(TR→EN) BM zirve: [world] iklim kriz → acil eylem", "a": "At the UN summit, leaders said the world faces a climate crisis that demands urgent action.", "k": ["summit", "world", "climate", "urgent"]},
+{"s": "(EN→TR) EU–TR: customs union, trade [increase] 2024", "a": "Avrupa Birliği ile Türkiye arasındaki gümrük birliği 2024'te ticaretin artmasına katkı sağladı.", "k": ["gümrük", "ticaret", "2024", "avrupa"]},
+{"s": "(TR→EN) Merkez Bankası: faiz ↓ 5 puan; enflasyon ↓ 3 ay", "a": "The Central Bank cut interest rates by five points, and inflation has been falling for three months.", "k": ["central", "interest", "five", "inflation"]},
+{"s": "(TR→EN) ihracat ↑ %12; ithalat ↓; dış ticaret açığı ↓", "a": "Exports rose by twelve percent while imports fell, so the foreign trade deficit narrowed.", "k": ["export", "import", "deficit", "twelve"]},
+{"s": "(EN→TR) [world] [economy]: growth ↓ 2.8%; risk: energy prices ↑", "a": "Küresel büyüme yüzde 2,8'e yavaşladı ve yükselen enerji fiyatları risk olmayı sürdürüyor.", "k": ["küresel", "büyüme", "enerji", "risk"]},
+{"s": "(TR→EN) Enflasyon ↑ → alım gücü ↓ → talep ↓ → üretim ↓", "a": "As inflation rises, purchasing power falls, demand declines and production slows.", "k": ["inflation", "purchasing", "demand", "production"]},
+{"s": "(TR→EN) NATO zirvesi: savunma bütçesi GSYH %2; üyeler mutabık", "a": "At the NATO summit, members agreed to spend two percent of GDP on defense.", "k": ["nato", "defense", "gdp", "agree"]},
+{"s": "(EN→TR) UN Security Council: 15 members; 5 permanent — veto power", "a": "BM Güvenlik Konseyi'nin on beş üyesi vardır; beşi daimi üyedir ve veto hakkına sahiptir.", "k": ["güvenlik", "daimi", "veto", "üye"]},
+{"s": "(TR→EN) İkili görüşme: [president] TR + [president] AB; konu: göç, vize", "a": "The Turkish president and the EU representative discussed migration and visas.", "k": ["president", "eu", "migration", "visa"]},
+{"s": "(TR→EN) Paris İklim Anlaşması: 2050 net sıfır emisyon; fosil yakıt ↓", "a": "Under the Paris Agreement, countries aim for net-zero emissions by 2050 by cutting fossil fuels.", "k": ["paris", "net", "2050", "fossil"]},
+{"s": "(EN→TR) [every] [country] CO₂ [decrease] 2030; renewable energy [increase]", "a": "Her ülke 2030'a kadar karbondioksit salımını azaltmalı ve yenilenebilir enerjiyi artırmalı.", "k": ["her", "karbon", "2030", "yenilenebilir"]},
+{"s": "(TR→EN) Kuraklık → tarım verim ↓ → gıda fiyat ↑ → göç ↑", "a": "Drought reduces agricultural yield, raises food prices and increases migration.", "k": ["drought", "yield", "food", "migration"]},
+{"s": "(TR→EN) plastik atık: okyanus ↑; geri dönüşüm %30; yasak 2025", "a": "Plastic waste in the oceans keeps growing; recycling stands at thirty percent and a ban begins in 2025.", "k": ["plastic", "ocean", "recycling", "ban"]},
+{"s": "(EN→TR) Meeting: Mon 10:00; agenda: budget, new office; owner: Ayşe", "a": "Toplantı pazartesi saat 10:00'da; gündemde bütçe ve yeni ofis var, sorumlu Ayşe.", "k": ["pazartesi", "bütçe", "ofis", "ayşe"]},
+{"s": "(TR→EN) Müşteri şikâyet ↑ 15%; neden: teslimat gecikme; çözüm: 2 yeni depo", "a": "Customer complaints rose by fifteen percent due to delivery delays; the solution is two new warehouses.", "k": ["complaint", "fifteen", "delivery", "warehouse"]},
+{"s": "(EN→TR) 2025 goal: sales +20%; costs ↓ 10%; hiring: 50 people", "a": "2025'te satışları yüzde 20 artırmayı, maliyetleri yüzde 10 azaltmayı ve 50 kişi işe almayı hedefliyoruz.", "k": ["2025", "satış", "maliyet", "50"]},
+{"s": "(TR→EN) Sağlık Bak.: aşı kampanya Mart–Haz; hedef: 65+ yaş", "a": "The Ministry of Health will run a vaccination campaign from March to June for people over 65.", "k": ["health", "vaccination", "march", "65"]},
+{"s": "(TR→EN) Eğitim: dijital okuryazarlık; her [person] erişim; bütçe ↑ %8", "a": "Education policy focuses on digital literacy so that every person has access, with an eight percent budget increase.", "k": ["digital", "literacy", "every", "budget"]}
+];
+const CATS=["Diplomasi","Ekonomi","Uluslararası İlişkiler","Hukuk","Çevre","Güvenlik & Enerji","Gündem"];
+["Diplomasi","Uluslararası İlişkiler","Diplomasi","Ekonomi","Ekonomi","Ekonomi","Ekonomi","Ekonomi","Güvenlik & Enerji","Uluslararası İlişkiler","Diplomasi","Çevre","Çevre","Çevre","Çevre","Gündem","Gündem","Gündem","Gündem","Gündem"].forEach((c,i)=>{TR[i].c=c;TR[i].t="s";});
+const X=(c,t,d,s,a,k)=>({c,t,s:`(${d==="E"?"EN→TR":"TR→EN"}) ${s}`,a,k});
+TR.push(
+X("Hukuk","s","E","[every] [person] rights =; appeal ≤ 30 days","Her bireyin hakları eşittir; karara karşı en geç otuz gün içinde itiraz edilebilir.",["her","hak","itiraz","otuz"]),
+X("Hukuk","s","T","Sözleşme ihlali → tazminat; yargılama 6 ay","A breach of contract leads to compensation, and the court process takes six months.",["breach","contract","compensation","six"]),
+X("Güvenlik & Enerji","s","E","[some] [country] gas supply ↓; prices ↑; winter risk","Bazı ülkelerde gaz arzı azalıyor; fiyatlar yükseliyor ve kış riski var.",["bazı","gaz","fiyat","kış"]),
+X("Diplomasi","n","E","The ambassador was summoned to explain the statement.","Büyükelçi, açıklamayı izah etmek üzere Dışişleri'ne çağrıldı.",["büyükelçi","açıklama","çağrıl"]),
+X("Diplomasi","n","T","İki ülke arasındaki görüşmeler yarın Cenevre'de yeniden başlayacak.","Talks between the two countries will resume in Geneva tomorrow.",["talks","resume","geneva"]),
+X("Diplomasi","n","E","Both sides welcomed the ceasefire proposal.","Her iki taraf da ateşkes önerisini memnuniyetle karşıladı.",["taraf","ateşkes","öneri"]),
+X("Diplomasi","p","T","Dışişleri Bakanı, bölgesel istikrarın ancak diyalogla sağlanabileceğini vurguladı. Ayrıca bakan, ikili ilişkilerde karşılıklı saygının esas olduğunu belirtti.","The Foreign Minister stressed that regional stability can only be achieved through dialogue. He also noted that mutual respect is essential in bilateral relations.",["stability","dialogue","mutual","bilateral"]),
+X("Diplomasi","p","E","The summit ended with a joint declaration. Leaders agreed to strengthen cooperation, although disagreements over trade remain.","Zirve ortak bir bildiriyle sona erdi. Liderler iş birliğini güçlendirme konusunda anlaştı, ancak ticaret konusundaki görüş ayrılıkları sürüyor.",["bildiri","iş birliği","ticaret","görüş"]),
+X("Ekonomi","n","T","Merkez Bankası politika faizini sabit tuttu.","The central bank left its policy rate unchanged.",["central","policy","unchanged"]),
+X("Ekonomi","n","E","Unemployment fell to its lowest level in five years.","İşsizlik son beş yılın en düşük seviyesine geriledi.",["işsizlik","beş","düşük"]),
+X("Ekonomi","n","T","Küçük işletmeler kredi maliyetlerinden şikâyet ediyor.","Small businesses are complaining about credit costs.",["small","businesses","credit"]),
+X("Ekonomi","p","E","Global supply chains are slowly recovering. However, shipping costs remain high, which keeps pressure on prices.","Küresel tedarik zincirleri yavaş yavaş toparlanıyor. Ancak nakliye maliyetleri yüksek kalıyor ve bu fiyatlar üzerindeki baskıyı sürdürüyor.",["tedarik","nakliye","maliyet","fiyat"]),
+X("Ekonomi","p","T","Hükümet yeni bir teşvik paketi açıkladı. Paket, ihracatçılara vergi indirimi ve düşük faizli kredi sağlıyor.","The government announced a new stimulus package. It offers exporters tax cuts and low-interest loans.",["stimulus","exporters","tax","loans"]),
+X("Uluslararası İlişkiler","n","E","The two blocs signed a trade agreement last week.","İki blok geçen hafta bir ticaret anlaşması imzaladı.",["blok","ticaret","anlaşma"]),
+X("Uluslararası İlişkiler","n","T","Birleşmiş Milletler yeni bir insani yardım çağrısı yaptı.","The United Nations issued a new humanitarian aid appeal.",["united","humanitarian","appeal"]),
+X("Uluslararası İlişkiler","n","E","Several countries imposed sanctions on the regime.","Birçok ülke rejime yaptırım uyguladı.",["ülke","yaptırım","rejim"]),
+X("Uluslararası İlişkiler","p","T","G20 liderleri küresel borç krizini görüştü. Gelişmekte olan ülkeler için borç erteleme talep edildi.","G20 leaders discussed the global debt crisis. Debt relief was requested for developing countries.",["g20","debt","developing","relief"]),
+X("Uluslararası İlişkiler","p","E","Migration remains a major issue between neighboring states. Officials call for shared responsibility rather than unilateral measures.","Göç, komşu devletler arasında önemli bir sorun olmayı sürdürüyor. Yetkililer tek taraflı önlemler yerine ortak sorumluluk çağrısı yapıyor.",["göç","komşu","sorumluluk","tek taraflı"]),
+X("Hukuk","n","T","Sanık, savcılığın iddialarını reddetti.","The defendant rejected the prosecution's claims.",["defendant","rejected","prosecution"]),
+X("Hukuk","n","E","The court postponed the hearing until March.","Mahkeme duruşmayı Mart ayına erteledi.",["mahkeme","duruşma","mart"]),
+X("Hukuk","n","T","Yeni yasa, kişisel verilerin korunmasını güçlendiriyor.","The new law strengthens the protection of personal data.",["law","strengthens","personal"]),
+X("Hukuk","p","E","The constitutional court annulled the regulation. It ruled that the measure violated the principle of proportionality.","Anayasa mahkemesi düzenlemeyi iptal etti. Mahkeme, önlemin orantılılık ilkesini ihlal ettiğine hükmetti.",["anayasa","iptal","orantılılık","ihlal"]),
+X("Hukuk","p","T","Tahkim, ticari uyuşmazlıkların çözümünde sık kullanılır. Taraflar hakemleri kendileri seçer; ayrıca süreç mahkemeye göre daha hızlıdır.","Arbitration is frequently used to resolve commercial disputes. The parties choose the arbitrators themselves, and the process is faster than court.",["arbitration","commercial","arbitrators","faster"]),
+X("Çevre","n","E","Wildfires destroyed thousands of hectares of forest.","Orman yangınları binlerce hektar ormanı yok etti.",["yangın","hektar","orman"]),
+X("Çevre","n","T","Belediye, plastik poşet kullanımını yasakladı.","The municipality banned the use of plastic bags.",["municipality","banned","plastic"]),
+X("Çevre","n","E","Solar capacity doubled over the past three years.","Güneş enerjisi kapasitesi son üç yılda iki katına çıktı.",["güneş","kapasite","iki"]),
+X("Çevre","p","T","Akdeniz'de deniz suyu sıcaklığı rekor seviyeye ulaştı. Bilim insanları, balık türlerinin kuzeye göç edeceğinden endişe ediyor.","Sea temperatures in the Mediterranean reached record levels. Scientists worry that fish species will migrate north.",["sea","mediterranean","record","migrate"]),
+X("Çevre","p","E","Cities are planting more trees to cope with heatwaves. In addition, green roofs reduce energy use in buildings.","Şehirler sıcak hava dalgalarıyla başa çıkmak için daha çok ağaç dikiyor. Ayrıca yeşil çatılar binalarda enerji kullanımını azaltıyor.",["ağaç","sıcak","yeşil","enerji"]),
+X("Güvenlik & Enerji","n","T","Boru hattı bakım nedeniyle geçici olarak kapatıldı.","The pipeline was temporarily shut down for maintenance.",["pipeline","temporarily","maintenance"]),
+X("Güvenlik & Enerji","n","E","Cyberattacks on power grids are on the rise.","Elektrik şebekelerine yönelik siber saldırılar artıyor.",["siber","şebeke","saldırı"]),
+X("Güvenlik & Enerji","n","T","Rüzgâr santralleri ülkenin elektriğinin beşte birini üretiyor.","Wind farms produce one fifth of the country's electricity.",["wind","fifth","electricity"]),
+X("Güvenlik & Enerji","p","E","The alliance increased its troop presence in the east. Officials said the move is purely defensive.","İttifak doğudaki asker varlığını artırdı. Yetkililer bu hamlenin tamamen savunma amaçlı olduğunu söyledi.",["ittifak","asker","savunma"]),
+X("Güvenlik & Enerji","p","T","Nükleer enerji, karbonsuz elektrik üretimi için önemli bir seçenek olarak görülüyor. Ancak atık yönetimi ve yüksek maliyet tartışma konusu olmayı sürdürüyor.","Nuclear energy is seen as an important option for carbon-free electricity. However, waste management and high costs remain subjects of debate.",["nuclear","carbon","waste","debate"]),
+X("Gündem","n","E","Voter turnout reached a record high yesterday.","Seçmen katılımı dün rekor seviyeye ulaştı.",["seçmen","katılım","rekor"]),
+X("Gündem","n","T","Hükümet, yeni ulaşım projesini kamuoyuna tanıttı.","The government presented the new transport project to the public.",["government","transport","public"]),
+X("Gündem","n","E","Experts warn that disinformation spreads faster online.","Uzmanlar, dezenformasyonun internette daha hızlı yayıldığı konusunda uyarıyor.",["uzman","dezenformasyon","hızlı"]),
+X("Gündem","p","T","Üniversite öğrencileri burs miktarlarının artırılmasını talep etti. Yetkililer, bütçe imkânları dâhilinde bir düzenleme yapılacağını bildirdi.","University students demanded an increase in scholarship amounts. Officials said an adjustment would be made within budget limits.",["students","scholarship","officials","budget"]),
+X("Gündem","p","E","A new survey shows that remote work remains popular. Nevertheless, many employees miss face-to-face contact with colleagues.","Yeni bir araştırma, uzaktan çalışmanın popülerliğini koruduğunu gösteriyor. Buna rağmen birçok çalışan, meslektaşlarıyla yüz yüze temasını özlüyor.",["araştırma","uzaktan","çalışan","yüz yüze"])
+);
+const NS=[["president",/^(president|başkan|cumhurbaşkan)/],["say",/^(said|says|say|stated|stressed|noted|söyle|açıkla|belirt|vurgula)/],["economy",/^(econom|ekonomi)/],["increase",/^(increas|rise|rose|rising|grow|grew|doubled|artt|artı|artır|artar|artış|yüksel|büyüm|büyüd|büyüy)/],["decrease",/^(decreas|fell|fall|drop|declin|reduc|cut|geriled|gerile|azal|indir|düştü|düşür|düşüş)/],["country",/^(countr|nation|ülke|devlet)/],["world",/^(world|global|dünya|küresel)/],["every",/^(every|each|her$)/],["some",/^(some|several|bazı|birçok|kimi)/],["person",/^(person|people|kişi$|kişiler|kişiyi|birey|insan)/],["moreover",/^(moreover|also|ayrıca|üstelik|dahası)/]];
+const NSTOP=new Set("the a an of to in on at for and or is are was were be been will with by that this it its as from has have had which who while into over up ve ile bir bu şu için da de ki ise olan olarak gibi daha çok kendi".split(" "));
+function autoNote(o){
+  const t=o.s.replace(/^\([^)]*\)\s*/,"");
+  if(o.t==="s")return t;
+  return t.replace(/european union|avrupa birliği/gi,"§eu").replace(/in addition/gi,"moreover").split(/(?<=[.!?])\s+/).map(sen=>
+    (sen.replace(/[.!?]+$/,"").match(/[\p{L}\p{N}%§'’.,-]+/gu)||[]).map(w=>{
+      const l=tr(w.replace(/['’].*$/,""));
+      if(l==="§eu")return "[European Union]";
+      const m=NS.find(x=>x[1].test(l));if(m)return "["+m[0]+"]";
+      if(/^(however|but|although|nevertheless|ancak|fakat|ama|rağmen)$/.test(l))return "≠";
+      if(NSTOP.has(l))return "";
+      const c=w.replace(/[.,]+$/,"");return c.length>6?c.slice(0,4)+".":c;
+    }).filter(Boolean).join(" ")).join(" / ");
+}
+let ci=0,rev=false,cat=CATS[0],typ="s",noteUrl="";
+CATS.forEach(c=>$("cCat").add(new Option(c,c)));
+const pool=()=>TR.filter(o=>o.c===cat&&o.t===typ),curQ=()=>pool()[ci];
+function clearNote(){if(noteUrl)URL.revokeObjectURL(noteUrl);noteUrl="";$("cImgPrev").hidden=$("cImgRm").hidden=true;$("cImgPrev").removeAttribute("src");}
+function showC(){
+  const P=pool(),o=P[ci];clearNote();$("cOut").innerHTML=$("cNoteOut").innerHTML=$("cFullOut").innerHTML="";$("cAns").value="";
+  $("cMode").hidden=typ!=="s";if(typ!=="s")rev=false;
+  if(!o){$("cNo").textContent="Bu kategoride henüz soru yok";$("cPrompt").textContent="—";return;}
+  $("cNo").textContent=`${cat} · Soru ${ci+1}/${P.length}`;
+  $("cMode").textContent=rev?"Mod: Cümle → Sembol":"Mod: Sembol → Cümle";
+  $("cShow").textContent=(typ==="s"&&!rev)?"Örnek Cümle Metnini Göster":"Örnek Sembollü Notu Göster";
+  $("cPrompt").innerHTML=htmlRich(rev?o.a:o.s,!rev&&typ==="s");
+  $("cAns").placeholder=rev?"Bunu kendi sembol ve kısaltmalarınla yaz…":o.s.startsWith("(EN→TR)")?"Türkçe çevirisini yaz…":"Write the English translation…";
+}
+const step=d=>{ci=(ci+d+Math.max(1,pool().length))%Math.max(1,pool().length);showC();};
+$("cPrev").onclick=()=>step(-1);$("cNext").onclick=()=>step(1);
+$("cCat").onchange=()=>{cat=$("cCat").value;ci=0;showC();};
+$("cTyp").onchange=()=>{typ=$("cTyp").value;ci=0;showC();};
+$("cMode").onclick=()=>{rev=!rev;showC();};
+$("cImgBtn").onclick=()=>$("cImg").click();
+$("cImg").onchange=()=>{const f=$("cImg").files[0];$("cImg").value="";if(!f||!f.type.startsWith("image/"))return;clearNote();noteUrl=URL.createObjectURL(f);$("cImgPrev").src=noteUrl;$("cImgPrev").hidden=$("cImgRm").hidden=false;};
+$("cImgRm").onclick=clearNote;
+$("cShow").onclick=()=>{const o=curQ();if(!o)return;
+  if(typ==="s"&&!rev){$("cNoteOut").innerHTML=`<div class="fb tip reveal"><h3>Örnek cümle metni</h3><p style="color:var(--text)">${esc(o.a)}</p><p class="sm">Yukarıdaki sembollü notun tam cümle hali.</p></div>`;return;}$("cNoteOut").innerHTML=`<div class="fb tip reveal"><h3>Örnek sembollü not</h3><p style="color:var(--text);line-height:2">${htmlRich(autoNote(o))}</p><p class="sm">12 sembol ve ardıl çeviri kısaltmalarıyla alınmış örnek nottur: “≠” karşıtlığı, “/” cümle sınırını gösterir; uzun kelimeler 4 harfe kısaltılıp nokta ile biter.</p></div>`;};
+$("cFull").onclick=()=>{const o=curQ();if(!o)return;$("cFullOut").innerHTML=`<div class="fb ok reveal"><h3>Tam çeviri</h3><p style="color:var(--text)">${esc(o.a)}</p></div>`;};
+$("cCheck").onclick=()=>{
+  const o=curQ();if(!o)return;
+  const v=expand($("cAns").value).text;if(v.trim().length<3){$("cOut").innerHTML='<div class="fb warn reveal">Önce bir cevap yaz.</div>';return;}
+  const k=o.k,h=k.filter(x=>v.includes(tr(x).slice(0,5))),m=k.filter(x=>!h.includes(x));
+  $("cOut").innerHTML=`<div class="fb ${m.length?"warn":"ok"} reveal"><h3>${h.length}/${k.length} anahtar kavram bulundu</h3>${m.length?`<p style="color:var(--text)">Eksik olabilecekler: ${m.map(x=>`<b>${esc(x)}</b>`).join(", ")}</p>`:"<p>Mükemmel!</p>"}<p class="sm">Kendi kısaltmaların da geçerlidir; sadece anlam eksiksiz olsun.</p></div>`;
+};
+
+/* ---------- Sekmeler ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["a","l","c"].forEach(t=>$("tab-"+t).hidden=t!==b.dataset.t);
+});
+
+loadPreset(0);showC();renderMy();loadModel();
+</script>
+</body>
+</html>
