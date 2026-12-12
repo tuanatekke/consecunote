@@ -285,7 +285,7 @@ const GKEY="notAsistani.geminiKey",OCR_MODELS=["gemini-3.8-flash","gemini-3.5-fl
 const OCR_PROMPT=`Bu görseldeki el yazısı ardıl çeviri notunu satır satır metne dök. Dil Türkçe veya İngilizce olabilir. Kelimeleri ve kısaltmaları yazıldığı gibi koru; düzeltme, tamamlama, çeviri veya yorum ekleme. Okuyamadığın yere [?] yaz. → ve = gibi işaretleri koru. Notta şu semboller kullanılabilir; gördüğünde sembolün yerine köşeli parantez içindeki karşılığını yaz:
 boş daire = [her]; boş kare = [ülke]; ortasından yatay çizgi geçen daire = [dünya]; Ɛ veya S benzeri tek başına duran kıvrımlı işaret = [ekonomi]; yan yana U ve E (UE) = [AB]; aşağı ok = [azalış]; yukarı ok = [artış]; artı = [ayrıca]; üstünde küçük daire olan dikey çizgi = [kişi]; iki paralel dikey çizgi = [söyle]; uzun kıvrımlı kanca işareti = [başkan]; iki yanında nokta olan eğik çizgi (yanında sayı yoksa % gibi görünen) = [bazı].
 Arka plandaki antet, logo ve sayfa numarası gibi basılı yazıları atla. Görselde not yoksa yalnızca YOK yaz. Yalnızca metni döndür.`;
-let ocrJob=null,noteFromPhoto=false;
+let ocrJob=null,noteFromPhoto=false,lastOcrErr="";
 try{$("gkey").value=localStorage.getItem(GKEY)||"";}catch(e){}
 $("gkey").onchange=()=>{if(img&&!noteFromPhoto&&$("gkey").value.trim())readNote();};
 $("gkey").oninput=()=>{try{const v=$("gkey").value.trim();v?localStorage.setItem(GKEY,v):localStorage.removeItem(GKEY);}catch(e){}};
@@ -293,18 +293,29 @@ $("gkey").oninput=()=>{try{const v=$("gkey").value.trim();v?localStorage.setItem
 /* Fotoğraf zaten yüklüyse, anahtar girilince hemen oku */
 
 function photoData(){
-  const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+  const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
   c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
   const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg",.82).split(",")[1];
+  return c.toDataURL("image/jpeg",.8).split(",")[1];
 }
-async function askServer(data){
+async function askServerOnce(data){
   const res=await fetch("/.netlify/functions/ocr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:data,prompt:OCR_PROMPT}),signal:AbortSignal.timeout(70000)});
   const j=await res.json().catch(()=>({}));
   if(res.ok&&j.text)return j.text;
   if(res.status===404)throw new Error("Okuma sunucusu bulunamadı (sayfa Netlify üzerinden açılmalı ya da “Gelişmiş” bölümüne kendi API anahtarını gir)");
-  throw new Error(`HTTP ${res.status}: ${(j.error||"").slice(0,200)}`);
+  throw new Error(`HTTP ${res.status}: ${(j.error||(res.status===504||res.status===502?"sunucu süre sınırına takıldı (Netlify 10 sn)":"")).slice(0,200)}`);
 }
+/* Netlify fonksiyonu ilk çağrıda "soğuk" başlayıp süre sınırına takılabilir: bir kez otomatik yeniden dener */
+async function askServer(data){
+  try{return await askServerOnce(data);}
+  catch(e){
+    if(!/HTTP (502|504)|Failed to fetch|NetworkError|Load failed|süre|TimeoutError/i.test((e.message||"")+" "+(e.name||"")))throw e;
+    console.warn("OCR ilk deneme başarısız, yeniden deneniyor",e);
+    return await askServerOnce(data);
+  }
+}
+/* Sayfa açılır açılmaz fonksiyonu uyandır (yanıtı önemsiz) */
+try{if(/^https?:/.test(location.protocol))fetch("/.netlify/functions/ocr",{method:"GET"}).catch(()=>{});}catch(e){}
 async function askDirect(key,data){
   let last="bilinmeyen hata";
   for(const m of OCR_MODELS){
@@ -340,7 +351,7 @@ function readNote(){
       const old=$("noteTxt").value.trim();$("noteTxt").value=old?old+"\n"+t:t;noteFromPhoto=true;
       setStatus("Yazı okundu. Kutuda kontrol et, yanlış yerleri düzelt.","ok");return true;
     }).catch(e=>{
-      console.error(e);if(img!==im)return false;
+      console.error(e);lastOcrErr=e.message||"";if(img!==im)return false;
       $("ocr").disabled=false;ocrJob=null;
       const m="Yazı okunamadı. "+(/api key|HTTP 401/i.test(e.message)?"API anahtarını kontrol et. ":/HTTP 429/.test(e.message)?"Kullanım sınırı doldu, biraz sonra tekrar dene. ":"")+"Ayrıntı: "+e.message;
       setStatus("Yazı okunamadı. Nedeni “Yazıyı Oku” düğmesinin altında.","error");ocrNote(m);
@@ -464,7 +475,7 @@ $("go").onclick=async()=>{
 
   let sum=`<div class="fb tip"><h3 style="font-size:1.15rem">📊 ${total} kavramdan ${hit.length} tanesi yakalandı · ${miss.length} eksik</h3><div class="bar"><i style="width:${total?hit.length/total*100:0}%"></i></div>`;
   if(fromImg)sum+=`<p class="sm">${fromImg} kavram yalnızca görsel tahminine dayanıyor; fotoğrafında gerçekten var mı kontrol et.</p>`;
-  if(readFail)sum+='<p class="sm">⚠️ Fotoğraftaki yazı okunamadı; sonuç yalnızca kutudaki metne ve sembollere göre.</p>';
+  if(readFail)sum+=`<p class="sm">⚠️ Fotoğraftaki yazı okunamadı; sonuç yalnızca kutudaki metne ve sembollere göre.${lastOcrErr?" Neden: "+esc(lastOcrErr):""}</p>`;
   sum+="</div>";
   const ok=`<div class="fb ok"><h3>✅ Tam Doğru Olanlar (${hit.length}/${total} kavram · ${extraCount} sembol/etiket)</h3>${okItems.length?L(okItems):'<p>Henüz eşleşen bir kavram bulunamadı.</p>'}</div>`;
   const weakMsg=weak.length?`<p class="sm" style="margin-top:6px">Bölge ${weak.join(", ")} net tanınamadı; istersen altına anlamını yazabilirsin.</p>`:"";
